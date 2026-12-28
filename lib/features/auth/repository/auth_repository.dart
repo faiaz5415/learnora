@@ -1,0 +1,139 @@
+import '../../../networks/exception_handler/api_exception.dart';
+import '../data/auth_api.dart';
+import '../data/session_store.dart';
+import '../model/auth_session.dart';
+
+class AuthRepository {
+  AuthRepository(this._api, this._store);
+  final AuthApi _api;
+  final SessionStore _store;
+  Future<AuthSession>? _refreshInFlight;
+
+  Stream<String> get invalidations => _store.invalidations;
+  AuthSession? get currentSession => _store.current;
+
+  static const sessionInvalidCodes = {
+    'TOKEN_MISSING',
+    'TOKEN_INVALID',
+    'SESSION_REVOKED',
+    'REFRESH_TOKEN_INVALID',
+    'REFRESH_TOKEN_REUSED',
+    'ACCOUNT_DISABLED',
+  };
+
+  Future<AuthSession?> restore() async {
+    final cached = await _store.restore();
+    if (cached == null) return null;
+    if (!cached.user.isActive) {
+      await _store.clear();
+      return null;
+    }
+    try {
+      var session = cached;
+      if (!session.accessTokenExpiresAt.isAfter(DateTime.now().toUtc())) {
+        session = await refresh();
+      }
+      AuthUser user;
+      try {
+        user = await _api.profile(session.accessToken);
+      } on ApiException catch (error) {
+        if (error.code != 'TOKEN_EXPIRED') rethrow;
+        session = await refresh();
+        user = await _api.profile(session.accessToken);
+      }
+      if (!user.isActive || user.id != session.user.id) {
+        await _store.invalidateIfCurrent(
+          session.sessionId,
+          'Please sign in again.',
+        );
+        return null;
+      }
+      final checked = session.withUser(user);
+      if (!await _store.replaceIfCurrent(session, checked)) return null;
+      return checked;
+    } on ApiException catch (error) {
+      if (sessionInvalidCodes.contains(error.code)) {
+        await _store.invalidateIfCurrent(cached.sessionId, error.message);
+        return null;
+      }
+      // Offline student access is limited to previously authorized local
+      // content. Admin and instructor must verify their role online.
+      if ({'NETWORK_ERROR', 'TIMEOUT'}.contains(error.code) &&
+          cached.user.role == AppRole.student) {
+        return _store.current;
+      }
+      rethrow;
+    }
+  }
+
+  Future<AuthSession> login(String email, String password) async {
+    final session = await _api.login(
+      email: email,
+      password: password,
+      deviceName: 'Learnora mobile',
+    );
+    if (!session.user.isActive) {
+      throw const ApiException(
+        code: 'ACCOUNT_DISABLED',
+        message: 'This account is disabled.',
+      );
+    }
+    await _store.save(session);
+    return session;
+  }
+
+  /// Single-flight: server rotates refresh tokens and forbids token reuse.
+  Future<AuthSession> refresh() {
+    final existing = _refreshInFlight;
+    if (existing != null) return existing;
+    final session = _store.current;
+    if (session == null) {
+      return Future.error(
+        const ApiException(
+          code: 'TOKEN_MISSING',
+          message: 'Please sign in again.',
+        ),
+      );
+    }
+    final future = _refresh(
+      session,
+    ).whenComplete(() => _refreshInFlight = null);
+    _refreshInFlight = future;
+    return future;
+  }
+
+  Future<AuthSession> _refresh(AuthSession old) async {
+    try {
+      final next = await _api.refresh(old);
+      if (!await _store.replaceIfCurrent(old, next)) {
+        throw const ApiException(
+          code: 'SESSION_CHANGED',
+          message: 'Please sign in again.',
+        );
+      }
+      return next;
+    } on ApiException catch (error) {
+      if (sessionInvalidCodes.contains(error.code)) {
+        await _store.invalidateIfCurrent(old.sessionId, error.message);
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> logout() async {
+    final pending = _refreshInFlight;
+    if (pending != null) {
+      try {
+        await pending;
+      } on Object {
+        /* Continue local logout. */
+      }
+    }
+    final session = _store.current;
+    await _store.clear();
+    if (session != null) {
+      // Server may reject an expired token; local state remains cleared.
+      await _api.logout(session.accessToken);
+    }
+  }
+}
