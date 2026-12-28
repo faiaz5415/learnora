@@ -21,3 +21,5 @@ ios/.symlinks/
 ios/Flutter/ephemeral/
 **/GeneratedPluginRegistrant.*
 *.log
+# Installed third-party agent instructions (restore using skills-lock.json).
+.agents/skills/

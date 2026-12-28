@@ -12,7 +12,14 @@ abstract final class AppColors {
   static const textSecondary = Color(0xFF536179);
   static const border = Color(0xFFE2E7EF);
   static const success = Color(0xFF15803D);
+  static const successSoft = Color(0xFFE7F6EC);
   static const warning = Color(0xFFA16207);
+  static const warningSoft = Color(0xFFFEF6E0);
   static const error = Color(0xFFB91C1C);
+  static const errorSoft = Color(0xFFFDECEC);
+  static const info = Color(0xFF1D4ED8);
+  static const infoSoft = Color(0xFFE8EFFD);
   static const adminAccent = Color(0xFF6D28A8);
+  static const adminAccentSoft = Color(0xFFF3EAFB);
+  static const playerBackground = Color(0xFF0B1020);
 }

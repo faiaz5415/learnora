@@ -49,8 +49,9 @@ class SessionStore {
   Future<bool> replaceIfCurrent(AuthSession expected, AuthSession next) =>
       _serialize(() async {
         if (_current?.sessionId != expected.sessionId ||
-            _current?.accessToken != expected.accessToken)
+            _current?.accessToken != expected.accessToken) {
           return false;
+        }
         await _write(next);
         return true;
       });
