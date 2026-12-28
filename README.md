@@ -4,7 +4,7 @@ Offline-first mobile education platform for Borno Code's Flutter developer task.
 
 ## Status
 
-Foundation: app constants/theme, ScreenUtil, GetIt, Dio response parsing, auth models/API/repository, AuthBloc and temporary role-gated screens. Protected requests now have an origin-restricted bearer interceptor, single-flight token rotation and session invalidation. The final Muse UI, persistent learning database, download engine and non-auth features are **not yet implemented**. No APK or test pass has been claimed.
+Implemented: shared design system, authentication UI and real login/session restoration, role-based navigation, student learning/catalog/course/lesson/download UI, and initial instructor/admin dashboards and lists. Non-auth screens currently use explicitly marked sample data. Persistent learning storage, media playback, checkout, sync, and remaining role workflows will be implemented in later stages. No release APK has been produced yet.
 
 ## Bootstrap on the developer's machine
 
@@ -34,4 +34,4 @@ See [API mapping](docs/API_MAPPING.md) and [architecture roadmap](docs/ARCHITECT
 
 ## Git workflow
 
-Keep `main` stable. Use short-lived feature branches (e.g. `feat/auth-session`, `feat/course-catalog`, `feat/offline-sync`). Commit small working changes; use conventional commit messages. Commit `pubspec.lock` for this application, but never access tokens, signing keystores, generated caches or APKs. Add CI for formatting, analysis and tests once the project builds. Publish the repo and share the release APK only after verification.
+Keep `main` stable. Use `feat/ui-implementation` for the UI phase and `feat/api-integration` for the subsequent API phase. Commit small working changes; use conventional commit messages. Commit `pubspec.lock` for this application, but never access tokens, signing keystores, generated caches or APKs. Add CI for formatting, analysis and tests once the project builds. Publish the repo and share the release APK only after verification.

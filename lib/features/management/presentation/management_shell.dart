@@ -1,0 +1,76 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../auth/model/auth_session.dart';
+import '../../navigation/bloc/role_navigation_cubit.dart';
+import '../../navigation/model/role_destination.dart';
+import '../../navigation/presentation/role_workspace.dart';
+import '../../shared_account/presentation/account_more_screen.dart';
+import 'management_dashboard.dart';
+import 'managed_courses_screen.dart';
+import 'assessment_queue_screen.dart';
+import 'user_directory_screen.dart';
+
+class ManagementShell extends StatelessWidget {
+  const ManagementShell({super.key, required this.user});
+  final AuthUser user;
+
+  @override
+  Widget build(BuildContext context) {
+    final admin = user.role == AppRole.admin;
+    return RoleWorkspace(
+      role: user.role,
+      pages: [
+        ManagementDashboard(user: user),
+        if (admin)
+          const UserDirectoryScreen()
+        else
+          const ManagedCoursesScreen(admin: false),
+        if (admin)
+          const ManagedCoursesScreen(admin: true)
+        else
+          const AssessmentQueueScreen(),
+        _ManagementMore(user: user),
+      ],
+    );
+  }
+}
+
+class _ManagementMore extends StatelessWidget {
+  const _ManagementMore({required this.user});
+  final AuthUser user;
+
+  @override
+  Widget build(BuildContext context) => AccountMoreScreen(
+    user: user,
+    extraActions: [
+      if (user.role == AppRole.admin)
+        AccountAction(
+          title: 'Users',
+          subtitle: 'Account management',
+          icon: Icons.people_outline,
+          onTap: () =>
+              context.read<RoleNavigationCubit>().open(RoleDestination.users),
+        ),
+      AccountAction(
+        title: user.role == AppRole.admin ? 'Courses' : 'My Courses',
+        subtitle: 'Course workspace',
+        icon: Icons.menu_book_outlined,
+        onTap: () => context.read<RoleNavigationCubit>().open(
+          user.role == AppRole.admin
+              ? RoleDestination.courses
+              : RoleDestination.myCourses,
+        ),
+      ),
+      if (user.role == AppRole.instructor)
+        AccountAction(
+          title: 'Assessments',
+          subtitle: 'Quiz and assignment review',
+          icon: Icons.assignment_outlined,
+          onTap: () => context.read<RoleNavigationCubit>().open(
+            RoleDestination.assessments,
+          ),
+        ),
+    ],
+  );
+}
