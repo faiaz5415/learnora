@@ -27,6 +27,7 @@ class AuthApi {
     required String name,
     required String email,
     required String password,
+    required String deviceName,
   }) => _api.request(
     method: 'POST',
     path: Endpoints.register,
@@ -34,7 +35,7 @@ class AuthApi {
       'name': name.trim(),
       'email': email.trim(),
       'password': password,
-      'deviceName': 'Learnora mobile',
+      'deviceName': deviceName,
     },
     decode: (data) =>
         AuthSession.fromJson(Map<String, dynamic>.from(data as Map)),

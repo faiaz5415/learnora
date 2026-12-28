@@ -38,6 +38,7 @@ final class AuthLogoutRequested extends AuthEvent {
 }
 
 final class AuthSessionInvalidated extends AuthEvent {
-  const AuthSessionInvalidated(this.message);
+  const AuthSessionInvalidated(this.message, {this.signedOut = false});
   final String message;
+  final bool signedOut;
 }

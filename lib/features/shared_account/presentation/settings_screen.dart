@@ -6,6 +6,8 @@ import '../../../constants/text_font_style.dart';
 import '../../auth/model/auth_session.dart';
 import 'profile_screen.dart';
 import 'help_screen.dart';
+import 'change_password_screen.dart';
+import 'manage_sessions_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.user});
@@ -65,29 +67,37 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const Divider(),
-              const ListTile(
+              ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.password_outlined),
-                title: Text('Change password'),
-                subtitle: Text('Not connected'),
-                enabled: false,
+                leading: const Icon(Icons.password_outlined),
+                title: const Text('Change password'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => ChangePasswordScreen(userId: user.id),
+                  ),
+                ),
               ),
               const Divider(),
-              const ListTile(
+              ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.devices_outlined),
-                title: Text('Manage signed-in devices'),
-                subtitle: Text('Not connected'),
-                enabled: false,
+                leading: const Icon(Icons.devices_outlined),
+                title: const Text('Manage signed-in devices'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => ManageSessionsScreen(userId: user.id),
+                  ),
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(height: AppSizes.lg),
         const StatusBanner(
-          title: 'Preferences not connected',
+          title: 'Learning preferences not connected',
           message:
-              'Controls are disabled until the corresponding storage, media or account service is available.',
+              'Controls are disabled until the corresponding storage, media or notification service is available.',
         ),
         const SizedBox(height: AppSizes.md),
         AppCard(

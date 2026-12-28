@@ -40,3 +40,22 @@ Observed in the LMS Swagger UI:
 ApiFeedback preserves documented field errors, conflict messages, and retry-after seconds, while giving readable network and server failures. Logout refreshes an expired token once and clears local credentials even if remote confirmation fails. Recovery resend has a 60-second cooldown.
 
 CI remediation: main's failed run 52363934539 showed 101 deprecated-member infos from the newer unpinned Flutter SDK; tests never ran. CI now pins the locally verified Flutter SDK version 3.44.8. Re-run the strict formatting, analysis and test checks without disabling lint rules.
+
+## Slice 2 - profile and session management
+
+Swagger reviewed on 2026-12-29. Google Sign In deliberately deferred.
+
+| Endpoint | Contract and behavior |
+| --- | --- |
+| GET /me | 200 user; refresh on profile entry and pull-to-refresh, retain saved identity when offline |
+| PATCH /me | 200 user; update only name, preserving rotated credentials |
+| POST /me/password | 204, currentPassword and newPassword; logs out other devices, keeps the current session; 422 for validation or wrong current password |
+| GET /auth/sessions | 200 array with id, deviceName, createdAt, lastUsedAt, expiresAt, isCurrent |
+| DELETE /auth/sessions/{id} | 204, 404 or 422; remove device only after success, clear local session when revoking this device |
+| POST /auth/logout-all | 204, authenticated; clear secure session and return to sign-in after confirmed success |
+
+All use the existing authenticated Dio client, session-bound requests and centralized API feedback. The device list keeps its last loaded data when refresh fails. Confirmation dialogs guard destructive session actions. Contract tests use fake adapters; live destructive operations must be tested on a disposable account rather than shared demo accounts.
+
+### Device names and profile refinement
+
+Login and registration pass the manufacturer/model fields obtained from the native platform as a readable deviceName (Android Build.MANUFACTURER/Build.MODEL, iOS UIDevice.model). No serial number, persistent hardware ID or personal device name is collected. Detection failure uses the platform label. Android may report a manufacturer's model number instead of its retail name; iOS generally reports iPhone or iPad. Previously registered sessions retain the original backend label; sign out and back in to create a newly named session. The session list shows actual server-provided labels, date/time and the current-device marker. The profile screen fetches on entry and automatically reflects a successful PATCH using AuthBloc; the toolbar refresh action is removed. Swagger GET/PATCH /me has no avatar field or avatar-linking endpoint; profile photo upload is intentionally not exposed.

@@ -1,3 +1,4 @@
+import '../../../helpers/device_name_service.dart';
 import '../../../networks/exception_handler/api_exception.dart';
 import '../data/auth_api.dart';
 import '../data/session_store.dart';
@@ -5,12 +6,17 @@ import '../model/auth_session.dart';
 import '../model/session_verification.dart';
 
 class AuthRepository {
-  AuthRepository(this._api, this._store);
+  AuthRepository(
+    this._api,
+    this._store, {
+    DeviceNameService deviceNameService = const DeviceNameService(),
+  }) : _deviceNameService = deviceNameService;
   final AuthApi _api;
   final SessionStore _store;
+  final DeviceNameService _deviceNameService;
   Future<AuthSession>? _refreshInFlight;
 
-  Stream<String> get invalidations => _store.invalidations;
+  Stream<SessionInvalidation> get invalidations => _store.invalidations;
   AuthSession? get currentSession => _store.current;
 
   static const sessionInvalidCodes = {
@@ -81,7 +87,7 @@ class AuthRepository {
     final session = await _api.login(
       email: email,
       password: password,
-      deviceName: 'Learnora mobile',
+      deviceName: await _deviceNameService.getName(),
     );
     if (!session.user.isActive) {
       throw const ApiException(
@@ -102,6 +108,7 @@ class AuthRepository {
       name: name,
       email: email,
       password: password,
+      deviceName: await _deviceNameService.getName(),
     );
     if (!session.user.isActive || session.user.role != AppRole.student) {
       throw const ApiException(
@@ -141,13 +148,20 @@ class AuthRepository {
   Future<AuthSession> _refresh(AuthSession old) async {
     try {
       final next = await _api.refresh(old);
-      if (!await _store.replaceIfCurrent(old, next)) {
+      if (!await _store.replaceIfCurrent(old, next, preserveUser: true)) {
         throw const ApiException(
           code: 'SESSION_CHANGED',
           message: 'Please sign in again.',
         );
       }
-      return next;
+      final current = _store.current;
+      if (current == null || current.sessionId != old.sessionId) {
+        throw const ApiException(
+          code: 'SESSION_CHANGED',
+          message: 'Please sign in again.',
+        );
+      }
+      return current;
     } on ApiException catch (error) {
       if (sessionInvalidCodes.contains(error.code)) {
         await _store.invalidateIfCurrent(old.sessionId, error.message);

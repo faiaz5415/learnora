@@ -65,7 +65,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           if (state.status != AccountActionStatus.success) return;
           _saved = true;
           showAuthNotice(context, 'Profile updated.');
-          Navigator.of(context).pop();
+          Navigator.of(context).pop(true);
         },
         builder: (context, state) => UnsavedDraftGuard(
           isDirty: () => !_saved && _name.text.trim() != widget.user.name,

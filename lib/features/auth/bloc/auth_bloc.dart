@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../networks/exception_handler/api_exception.dart';
 import '../../../networks/exception_handler/api_feedback.dart';
 import '../repository/auth_repository.dart';
+import '../data/session_store.dart';
 import '../model/auth_failure.dart';
 import '../model/session_verification.dart';
 import 'auth_event.dart';
@@ -15,11 +16,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc(this._repository) : super(const AuthState()) {
     on<AuthEvent>(_handle, transformer: sequential());
     _subscription = _repository.invalidations.listen(
-      (message) => add(AuthSessionInvalidated(message)),
+      (event) => add(
+        AuthSessionInvalidated(event.message, signedOut: event.signedOut),
+      ),
     );
   }
   final AuthRepository _repository;
-  late final StreamSubscription<String> _subscription;
+  late final StreamSubscription<SessionInvalidation> _subscription;
 
   @override
   Future<void> close() async {
@@ -239,8 +242,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         emit(
           AuthState(
             status: AuthStatus.unauthenticated,
-            message: event.message,
-            requiresReauthentication: true,
+            message: event.signedOut ? null : event.message,
+            notice: event.signedOut ? event.message : null,
+            requiresReauthentication: !event.signedOut,
           ),
         );
     }

@@ -4,6 +4,12 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../model/auth_session.dart';
 
+final class SessionInvalidation {
+  const SessionInvalidation(this.message, {this.signedOut = false});
+  final String message;
+  final bool signedOut;
+}
+
 /// One serialized writer prevents a concurrent refresh from restoring a
 /// revoked session after logout. Credentials are persisted as a single entry.
 class SessionStore {
@@ -15,8 +21,8 @@ class SessionStore {
   AuthSession? get current => _current;
 
   Future<void> _tail = Future<void>.value();
-  final _invalidations = StreamController<String>.broadcast();
-  Stream<String> get invalidations => _invalidations.stream;
+  final _invalidations = StreamController<SessionInvalidation>.broadcast();
+  Stream<SessionInvalidation> get invalidations => _invalidations.stream;
 
   Future<T> _serialize<T>(Future<T> Function() action) {
     final result = _tail.then((_) => action());
@@ -46,15 +52,18 @@ class SessionStore {
     _current = session;
   }
 
-  Future<bool> replaceIfCurrent(AuthSession expected, AuthSession next) =>
-      _serialize(() async {
-        if (_current?.sessionId != expected.sessionId ||
-            _current?.accessToken != expected.accessToken) {
-          return false;
-        }
-        await _write(next);
-        return true;
-      });
+  Future<bool> replaceIfCurrent(
+    AuthSession expected,
+    AuthSession next, {
+    bool preserveUser = false,
+  }) => _serialize(() async {
+    if (_current?.sessionId != expected.sessionId ||
+        _current?.accessToken != expected.accessToken) {
+      return false;
+    }
+    await _write(preserveUser ? next.withUser(_current!.user) : next);
+    return true;
+  });
 
   Future<bool> updateUserIfCurrent(String sessionId, AuthUser user) =>
       _serialize(() async {
@@ -73,11 +82,14 @@ class SessionStore {
     await _storage.delete(key: _key);
   });
 
-  Future<void> invalidateIfCurrent(String sessionId, String message) =>
-      _serialize(() async {
-        if (_current?.sessionId != sessionId) return;
-        _current = null;
-        _invalidations.add(message);
-        await _storage.delete(key: _key);
-      });
+  Future<void> invalidateIfCurrent(
+    String sessionId,
+    String message, {
+    bool signedOut = false,
+  }) => _serialize(() async {
+    if (_current?.sessionId != sessionId) return;
+    _current = null;
+    _invalidations.add(SessionInvalidation(message, signedOut: signedOut));
+    await _storage.delete(key: _key);
+  });
 }

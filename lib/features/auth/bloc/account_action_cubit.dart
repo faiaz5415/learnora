@@ -16,6 +16,12 @@ class AccountActionCubit extends Cubit<AccountActionState> {
   AccountActionCubit()
     : super(const AccountActionState(AccountActionStatus.idle));
 
+  void clearFeedback() {
+    if (!isClosed && !state.isLoading) {
+      emit(const AccountActionState(AccountActionStatus.idle));
+    }
+  }
+
   Future<void> execute(Future<void> Function() action) async {
     if (state.isLoading || isClosed) return;
     emit(const AccountActionState(AccountActionStatus.loading));
