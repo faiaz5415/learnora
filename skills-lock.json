@@ -1,0 +1,47 @@
+{
+  "skills": {
+    "flutter-animations": {
+      "commit": "af5818a66c8410946970e539d9387373a50c4e41",
+      "computedHash": "d5897be1e2526c606569c509b23031ebdb5313fac2c532539ee8020f3480a3d6",
+      "skillPath": "flutter-animations/SKILL.md",
+      "source": "khannipu-bd/flutter-skills",
+      "sourceType": "github"
+    },
+    "flutter-clean-ui": {
+      "commit": "af5818a66c8410946970e539d9387373a50c4e41",
+      "computedHash": "2f2d7c6fcfb80195b1911c8fa729864993b6cf549871458240e2a9cc4022b845",
+      "skillPath": "flutter-clean-ui/SKILL.md",
+      "source": "khannipu-bd/flutter-skills",
+      "sourceType": "github"
+    },
+    "flutter-error-troubleshooter": {
+      "commit": "af5818a66c8410946970e539d9387373a50c4e41",
+      "computedHash": "57f0b18e5dfd60b5c14e441559ad3fc1e4140dcd9318a38dca42533d4b66f5b9",
+      "skillPath": "flutter-error-troubleshooter/SKILL.md",
+      "source": "khannipu-bd/flutter-skills",
+      "sourceType": "github"
+    },
+    "flutter-localization-a11y": {
+      "commit": "af5818a66c8410946970e539d9387373a50c4e41",
+      "computedHash": "e21a33e8a20e78581a0f5f73ea9fe8dde5c86f5121b59a773d6eb74494b13fad",
+      "skillPath": "flutter-localization-a11y/SKILL.md",
+      "source": "khannipu-bd/flutter-skills",
+      "sourceType": "github"
+    },
+    "flutter-project-architecture": {
+      "commit": "af5818a66c8410946970e539d9387373a50c4e41",
+      "computedHash": "4f3d9fe05b7a394b57c5de4616efb29284eb45ce7cb3262afb81aa7ef16a4e9e",
+      "skillPath": "flutter-project-architecture/SKILL.md",
+      "source": "khannipu-bd/flutter-skills",
+      "sourceType": "github"
+    },
+    "flutter-theming-design": {
+      "commit": "af5818a66c8410946970e539d9387373a50c4e41",
+      "computedHash": "9244534422e663b4b1450130c65796ae1545fae82ecd2956bb008b0500ef30fd",
+      "skillPath": "flutter-theming-design/SKILL.md",
+      "source": "khannipu-bd/flutter-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
