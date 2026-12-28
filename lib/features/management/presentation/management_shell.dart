@@ -7,6 +7,8 @@ import '../../navigation/model/role_destination.dart';
 import '../../navigation/presentation/role_workspace.dart';
 import '../../shared_account/presentation/account_more_screen.dart';
 import 'management_dashboard.dart';
+import '../../instructor/presentation/media_library_screen.dart';
+import '../../instructor/presentation/course_editor_screen.dart';
 import 'managed_courses_screen.dart';
 import 'assessment_queue_screen.dart';
 import 'user_directory_screen.dart';
@@ -18,20 +20,30 @@ class ManagementShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final admin = user.role == AppRole.admin;
-    return RoleWorkspace(
-      role: user.role,
-      pages: [
-        ManagementDashboard(user: user),
-        if (admin)
-          const UserDirectoryScreen()
-        else
-          const ManagedCoursesScreen(admin: false),
-        if (admin)
-          const ManagedCoursesScreen(admin: true)
-        else
-          const AssessmentQueueScreen(),
-        _ManagementMore(user: user),
-      ],
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(
+          primary: RoleNavigationConfig.accent(user.role),
+          primaryContainer: RoleNavigationConfig.softAccent(user.role),
+          onPrimaryContainer: RoleNavigationConfig.accent(user.role),
+        ),
+      ),
+      child: RoleWorkspace(
+        role: user.role,
+        pages: [
+          ManagementDashboard(user: user),
+          if (admin)
+            const UserDirectoryScreen()
+          else
+            const ManagedCoursesScreen(admin: false),
+          if (admin)
+            const ManagedCoursesScreen(admin: true)
+          else
+            const AssessmentQueueScreen(),
+          _ManagementMore(user: user),
+        ],
+      ),
     );
   }
 }
@@ -62,7 +74,23 @@ class _ManagementMore extends StatelessWidget {
               : RoleDestination.myCourses,
         ),
       ),
-      if (user.role == AppRole.instructor)
+      if (user.role == AppRole.instructor) ...[
+        AccountAction(
+          title: 'Create course',
+          subtitle: 'Start a course draft',
+          icon: Icons.add_circle_outline,
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => const CourseEditorScreen()),
+          ),
+        ),
+        AccountAction(
+          title: 'Media library',
+          subtitle: 'Manage teaching uploads',
+          icon: Icons.video_library_outlined,
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => const MediaLibraryScreen()),
+          ),
+        ),
         AccountAction(
           title: 'Assessments',
           subtitle: 'Quiz and assignment review',
@@ -71,6 +99,7 @@ class _ManagementMore extends StatelessWidget {
             RoleDestination.assessments,
           ),
         ),
+      ],
     ],
   );
 }

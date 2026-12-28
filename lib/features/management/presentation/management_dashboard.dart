@@ -16,6 +16,9 @@ import '../../navigation/presentation/widgets/workspace_page.dart';
 import '../../shared_account/presentation/notifications_screen.dart';
 import '../model/management_sample.dart';
 import 'managed_courses_screen.dart';
+import '../../instructor/presentation/widgets/instructor_action_tile.dart';
+import '../../instructor/presentation/instructor_discussion_screen.dart';
+import '../../instructor/presentation/learner_roster_screen.dart';
 
 class ManagementDashboard extends StatelessWidget {
   const ManagementDashboard({super.key, required this.user});
@@ -133,6 +136,45 @@ class ManagementDashboard extends StatelessWidget {
         for (final course in courses.take(2)) ...[
           const SizedBox(height: AppSizes.md),
           ManagedCourseCard(course: course, admin: admin),
+        ],
+        if (!admin) ...[
+          const SizedBox(height: AppSizes.sectionGap),
+          const SectionHeader(title: 'Recent activity'),
+          const SizedBox(height: AppSizes.md),
+          InstructorActionTile(
+            title: 'New submission',
+            subtitle: 'Arifa Rahman submitted Build a profile screen.',
+            icon: Icons.assignment_outlined,
+            onTap: () => context.read<RoleNavigationCubit>().open(
+              RoleDestination.assessments,
+            ),
+          ),
+          const SizedBox(height: AppSizes.md),
+          InstructorActionTile(
+            title: 'Discussion question',
+            subtitle: 'Rahim Uddin asked about list rebuilding.',
+            icon: Icons.forum_outlined,
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => InstructorDiscussionScreen(
+                  course: ManagementSamples.instructorCourses.first,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSizes.md),
+          InstructorActionTile(
+            title: 'New enrollments',
+            subtitle: 'View sample learner progress.',
+            icon: Icons.people_outline,
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => LearnerRosterScreen(
+                  course: ManagementSamples.instructorCourses.first,
+                ),
+              ),
+            ),
+          ),
         ],
       ],
     );

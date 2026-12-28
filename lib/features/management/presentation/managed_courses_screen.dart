@@ -13,37 +13,16 @@ import '../../navigation/presentation/widgets/sample_data_label.dart';
 import '../../navigation/presentation/widgets/workspace_header.dart';
 import '../../navigation/presentation/widgets/workspace_page.dart';
 import '../model/management_sample.dart';
+import '../../instructor/presentation/course_editor_screen.dart';
+import '../../instructor/presentation/instructor_course_workspace.dart';
+import '../../../common_widgets/custom_button.dart';
+import 'widgets/management_filters.dart';
+
+export 'widgets/management_filters.dart';
 
 class ManagementFilterCubit extends Cubit<String> {
   ManagementFilterCubit() : super('All');
   void select(String value) => emit(value);
-}
-
-class ManagementFilters extends StatelessWidget {
-  const ManagementFilters({
-    super.key,
-    required this.labels,
-    required this.selected,
-    required this.onSelected,
-  });
-  final List<String> labels;
-  final String selected;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 4,
-    children: [
-      for (final label in labels)
-        ChoiceChip(
-          label: Text(label),
-          selected: label == selected,
-          showCheckmark: false,
-          onSelected: (_) => onSelected(label),
-        ),
-    ],
-  );
 }
 
 class ManagedCoursesScreen extends StatelessWidget {
@@ -66,6 +45,16 @@ class ManagedCoursesScreen extends StatelessWidget {
             const SizedBox(height: AppSizes.md),
             const SampleDataLabel(),
             const SizedBox(height: AppSizes.lg),
+            if (!admin) ...[
+              CustomButton(
+                title: 'Create course',
+                icon: Icons.add,
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const CourseEditorScreen()),
+                ),
+              ),
+              const SizedBox(height: AppSizes.md),
+            ],
             ManagementFilters(
               labels: const ['All', 'Published', 'Draft', 'Archived'],
               selected: filter,
@@ -101,7 +90,9 @@ class ManagedCourseCard extends StatelessWidget {
   Widget build(BuildContext context) => AppCard(
     onTap: () => Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => ManagedCourseDetails(course: course, admin: admin),
+        builder: (_) => admin
+            ? ManagedCourseDetails(course: course, admin: true)
+            : InstructorCourseWorkspace(course: course),
       ),
     ),
     child: Row(

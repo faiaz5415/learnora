@@ -4,7 +4,7 @@ Offline-first mobile education platform for Borno Code's Flutter developer task.
 
 ## Status
 
-Implemented: shared design system, authentication UI and real login/session restoration, role-based navigation, student learning/catalog/course/lesson/download UI, student assessments and activity UI (practice quiz, assignments, notes, progress, discussion, wishlist, certificates and payment history), shared profile/settings screens, and initial instructor/admin dashboards and lists. Non-auth screens currently use explicitly marked sample data. Persistent learning storage, media playback, checkout, sync, and remaining role workflows will be implemented in later stages. No release APK has been produced yet.
+Implemented: shared design system, authentication UI and real login/session restoration, role-based navigation, student learning/catalog/course/lesson/download UI, student assessments and activity UI (practice quiz, assignments, notes, progress, discussion, wishlist, certificates and payment history), shared profile/settings screens, complete instructor UI (course workspace and authoring forms, curriculum drafts, learner roster, assessments, grading and media), and initial admin dashboard and lists. Non-auth screens currently use explicitly marked sample data. Persistent learning storage, media playback, checkout, sync, and remaining role workflows will be implemented in later stages. No release APK has been produced yet.
 
 ## Bootstrap on the developer's machine
 
