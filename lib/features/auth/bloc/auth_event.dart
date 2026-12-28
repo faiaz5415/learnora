@@ -15,6 +15,24 @@ final class AuthLoginRequested extends AuthEvent {
   final String email, password;
 }
 
+final class AuthRegistrationRequested extends AuthEvent {
+  const AuthRegistrationRequested({
+    required this.name,
+    required this.email,
+    required this.password,
+  });
+  final String name, email, password;
+}
+
+/// Clear form-local feedback when the user leaves an authentication route.
+final class AuthFormFeedbackCleared extends AuthEvent {
+  const AuthFormFeedbackCleared();
+}
+
+final class AuthProfileUpdated extends AuthEvent {
+  const AuthProfileUpdated();
+}
+
 final class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }

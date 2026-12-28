@@ -4,6 +4,7 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../networks/exception_handler/api_exception.dart';
+import '../../../networks/exception_handler/api_feedback.dart';
 import '../repository/auth_repository.dart';
 import '../model/auth_failure.dart';
 import '../model/session_verification.dart';
@@ -46,7 +47,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           emit(
             AuthState(
               status: AuthStatus.unauthenticated,
-              message: error.message,
+              message: ApiFeedback.message(error),
               failure: AuthFailureKind.fromException(error),
             ),
           );
@@ -131,24 +132,47 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             );
           }
         }
-      case AuthLoginRequested():
+      case AuthLoginRequested() || AuthRegistrationRequested():
         if (state.status == AuthStatus.authenticated) return;
         final reauth = state.requiresReauthentication;
+        final form = event is AuthRegistrationRequested
+            ? AuthForm.registration
+            : AuthForm.login;
         emit(
           AuthState(
             status: AuthStatus.loading,
+            form: form,
             requiresReauthentication: reauth,
           ),
         );
         try {
-          final session = await _repository.login(event.email, event.password);
-          emit(AuthState(status: AuthStatus.authenticated, user: session.user));
+          final session = switch (event) {
+            AuthLoginRequested(:final email, :final password) =>
+              await _repository.login(email, password),
+            AuthRegistrationRequested(
+              :final name,
+              :final email,
+              :final password,
+            ) =>
+              await _repository.register(name, email, password),
+            _ => throw StateError('Unsupported authentication event'),
+          };
+          emit(
+            AuthState(
+              status: AuthStatus.authenticated,
+              user: session.user,
+              notice: event is AuthRegistrationRequested
+                  ? 'Your student account has been created.'
+                  : 'Signed in successfully.',
+            ),
+          );
         } on ApiException catch (error) {
           emit(
             AuthState(
               status: AuthStatus.unauthenticated,
-              message: error.message,
+              message: ApiFeedback.message(error),
               failure: AuthFailureKind.fromException(error),
+              form: form,
               requiresReauthentication: reauth,
             ),
           );
@@ -156,16 +180,48 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           emit(
             AuthState(
               status: AuthStatus.unauthenticated,
-              message: 'Unable to sign in. Please try again.',
+              message: 'Unable to complete the request. Please try again.',
+              form: form,
               requiresReauthentication: reauth,
             ),
           );
         }
+      case AuthFormFeedbackCleared():
+        if (state.status == AuthStatus.unauthenticated && state.form != null) {
+          emit(
+            AuthState(
+              status: AuthStatus.unauthenticated,
+              requiresReauthentication: state.requiresReauthentication,
+            ),
+          );
+        }
+      case AuthProfileUpdated():
+        final user = _repository.currentSession?.user;
+        if (state.status != AuthStatus.authenticated ||
+            user == null ||
+            user.id != state.user?.id) {
+          return;
+        }
+        emit(AuthState(status: AuthStatus.authenticated, user: user));
       case AuthLogoutRequested():
         emit(const AuthState(status: AuthStatus.restoring));
         try {
           await _repository.logout();
-          emit(const AuthState(status: AuthStatus.unauthenticated));
+          emit(
+            const AuthState(
+              status: AuthStatus.unauthenticated,
+              notice: 'Signed out successfully.',
+            ),
+          );
+        } on ApiException catch (error) {
+          emit(
+            AuthState(
+              status: AuthStatus.unauthenticated,
+              message:
+                  'Signed out on this device, but server sign-out could not be confirmed. ${ApiFeedback.message(error)}',
+              failure: AuthFailureKind.unknown,
+            ),
+          );
         } on Object {
           emit(
             const AuthState(
@@ -176,7 +232,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           );
         }
       case AuthSessionInvalidated():
-        if (_repository.currentSession != null) return;
+        if (_repository.currentSession != null ||
+            state.status == AuthStatus.unauthenticated) {
+          return;
+        }
         emit(
           AuthState(
             status: AuthStatus.unauthenticated,

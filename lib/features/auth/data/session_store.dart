@@ -56,6 +56,18 @@ class SessionStore {
         return true;
       });
 
+  Future<bool> updateUserIfCurrent(String sessionId, AuthUser user) =>
+      _serialize(() async {
+        final session = _current;
+        if (session == null ||
+            session.sessionId != sessionId ||
+            session.user.id != user.id) {
+          return false;
+        }
+        await _write(session.withUser(user));
+        return true;
+      });
+
   Future<void> clear() => _serialize(() async {
     _current = null;
     await _storage.delete(key: _key);

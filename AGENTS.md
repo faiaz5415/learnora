@@ -7,3 +7,5 @@
 - Prefer focused reusable widgets, typed models, const constructors and explicit loading, empty, error, cached, offline and pending states. Keep business logic out of UI. Use server-assigned roles, never a release role switcher.
 - Installed skills supplement these conventions; do not publish vendored instructions until their redistribution terms are verified.
 - Run Dart formatting, Flutter analysis and tests before feature commits. Use feature branches and conventional commits; never commit build output, credentials or tokens.
+
+- During API integration, verify each operation's documented and observed HTTP status, error code, response envelope and success/error UI. Use centralized ApiFeedback; show server validation field errors and meaningful retry states. Never infer which credential was wrong, claim email delivery from HTTP 204, or claim server success for an offline/local-only write.

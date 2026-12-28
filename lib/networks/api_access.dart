@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'exception_handler/api_exception.dart';
+import 'dio/api_log_interceptor.dart';
 
 /// Handles the documented response envelope and no-content responses.
 class ApiAccess {
@@ -14,6 +15,7 @@ class ApiAccess {
     Map<String, dynamic>? query,
     Options? options,
   }) async {
+    Response<Object?>? received;
     try {
       final response = await dio.request<Object?>(
         path,
@@ -21,22 +23,41 @@ class ApiAccess {
         queryParameters: query,
         options: (options ?? Options()).copyWith(method: method),
       );
+      received = response;
       if (response.statusCode == 204) return decode(null);
       final envelope = response.data;
       if (envelope is Map && envelope['success'] == true) {
         return decode(envelope['data']);
       }
+      final failure = ApiException.fromResponse(response);
+      if (failure != null) throw failure;
       throw const ApiException(
         code: 'INVALID_RESPONSE',
         message: 'The server returned an unexpected response.',
       );
     } on DioException catch (error) {
+      for (final logger in dio.interceptors.whereType<ApiLogInterceptor>()) {
+        logger.logUnreportedError(error);
+      }
       throw ApiException.fromDio(error);
-    } on FormatException {
+    } on TypeError {
+      if (received != null) _logDecodeFailure(received.requestOptions);
       throw const ApiException(
         code: 'INVALID_RESPONSE',
         message: 'The server returned an unexpected response.',
       );
+    } on FormatException {
+      if (received != null) _logDecodeFailure(received.requestOptions);
+      throw const ApiException(
+        code: 'INVALID_RESPONSE',
+        message: 'The server returned an unexpected response.',
+      );
+    }
+  }
+
+  void _logDecodeFailure(RequestOptions options) {
+    for (final logger in dio.interceptors.whereType<ApiLogInterceptor>()) {
+      logger.logDecodeFailure(options);
     }
   }
 }

@@ -4,6 +4,7 @@ enum AuthFailureKind {
   connection,
   timeout,
   server,
+  featureUnavailable,
   rateLimited,
   permission,
   validation,
@@ -12,7 +13,10 @@ enum AuthFailureKind {
   static AuthFailureKind fromException(ApiException error) {
     if (error.code == 'NETWORK_ERROR') return connection;
     if (error.code == 'TIMEOUT') return timeout;
-    if (error.statusCode == 429) return rateLimited;
+    if (error.code == 'FEATURE_NOT_CONFIGURED') return featureUnavailable;
+    if (error.statusCode == 429 || error.code == 'RATE_LIMITED') {
+      return rateLimited;
+    }
     if ((error.statusCode ?? 0) >= 500) return server;
     if (error.statusCode == 403 || error.code == 'ACCOUNT_DISABLED') {
       return permission;

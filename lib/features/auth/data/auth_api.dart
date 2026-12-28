@@ -23,6 +23,41 @@ class AuthApi {
         AuthSession.fromJson(Map<String, dynamic>.from(data as Map)),
   );
 
+  Future<AuthSession> register({
+    required String name,
+    required String email,
+    required String password,
+  }) => _api.request(
+    method: 'POST',
+    path: Endpoints.register,
+    body: {
+      'name': name.trim(),
+      'email': email.trim(),
+      'password': password,
+      'deviceName': 'Learnora mobile',
+    },
+    decode: (data) =>
+        AuthSession.fromJson(Map<String, dynamic>.from(data as Map)),
+  );
+
+  Future<void> requestResetCode(String email) => _api.request<void>(
+    method: 'POST',
+    path: Endpoints.forgotPassword,
+    body: {'email': email.trim()},
+    decode: (_) {},
+  );
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => _api.request<void>(
+    method: 'POST',
+    path: Endpoints.resetPassword,
+    body: {'email': email.trim(), 'code': code, 'newPassword': newPassword},
+    decode: (_) {},
+  );
+
   Future<AuthSession> refresh(AuthSession session) => _api.request(
     method: 'POST',
     path: Endpoints.refresh,

@@ -17,13 +17,16 @@ void main() {
 class LearnoraApp extends StatelessWidget {
   const LearnoraApp({super.key});
   @override
-  Widget build(BuildContext context) => ScreenUtilInit(
-    designSize: const Size(AppConstants.designWidth, AppConstants.designHeight),
-    minTextAdapt: true,
-    splitScreenMode: true,
-    builder: (_, __) => BlocProvider(
-      create: (_) => locator<AuthBloc>()..add(const AuthStarted()),
-      child: MaterialApp(
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => locator<AuthBloc>()..add(const AuthStarted()),
+    child: ScreenUtilInit(
+      designSize: const Size(
+        AppConstants.designWidth,
+        AppConstants.designHeight,
+      ),
+      minTextAdapt: true,
+      splitScreenMode: true,
+      builder: (_, __) => MaterialApp(
         title: AppConstants.appName,
         debugShowCheckedModeBanner: false,
         theme: CustomTheme.light,

@@ -5,6 +5,7 @@ import '../features/auth/bloc/auth_bloc.dart';
 import '../features/auth/data/auth_api.dart';
 import '../features/auth/data/session_store.dart';
 import '../features/auth/repository/auth_repository.dart';
+import '../features/shared_account/repository/profile_repository.dart';
 import '../networks/api_access.dart';
 import '../networks/dio/auth_interceptor.dart';
 import '../networks/dio/dio.dart';
@@ -29,5 +30,6 @@ void setupLocator() {
       dio.interceptors.add(AuthInterceptor(dio, locator(), locator()));
       return ApiAccess(dio);
     })
+    ..registerLazySingleton(() => ProfileRepository(locator(), locator()))
     ..registerFactory(() => AuthBloc(locator()));
 }
