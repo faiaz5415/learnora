@@ -2,6 +2,7 @@ import '../../../networks/exception_handler/api_exception.dart';
 import '../data/auth_api.dart';
 import '../data/session_store.dart';
 import '../model/auth_session.dart';
+import '../model/session_verification.dart';
 
 class AuthRepository {
   AuthRepository(this._api, this._store);
@@ -21,12 +22,15 @@ class AuthRepository {
     'ACCOUNT_DISABLED',
   };
 
-  Future<AuthSession?> restore() async {
+  Future<AuthSession?> restore() async =>
+      (await restoreWithVerification()).session;
+
+  Future<AuthRestoreResult> restoreWithVerification() async {
     final cached = await _store.restore();
-    if (cached == null) return null;
+    if (cached == null) return const AuthRestoreResult(null);
     if (!cached.user.isActive) {
       await _store.clear();
-      return null;
+      return const AuthRestoreResult(null);
     }
     try {
       var session = cached;
@@ -46,21 +50,28 @@ class AuthRepository {
           session.sessionId,
           'Please sign in again.',
         );
-        return null;
+        return const AuthRestoreResult(null);
       }
       final checked = session.withUser(user);
-      if (!await _store.replaceIfCurrent(session, checked)) return null;
-      return checked;
+      if (!await _store.replaceIfCurrent(session, checked)) {
+        return const AuthRestoreResult(null);
+      }
+      return AuthRestoreResult(checked);
     } on ApiException catch (error) {
-      if (sessionInvalidCodes.contains(error.code)) {
+      if (sessionInvalidCodes.contains(error.code) ||
+          error.statusCode == 401 ||
+          error.statusCode == 403) {
         await _store.invalidateIfCurrent(cached.sessionId, error.message);
-        return null;
+        return const AuthRestoreResult(null);
       }
       // Offline student access is limited to previously authorized local
       // content. Admin and instructor must verify their role online.
       if ({'NETWORK_ERROR', 'TIMEOUT'}.contains(error.code) &&
           cached.user.role == AppRole.student) {
-        return _store.current;
+        return AuthRestoreResult(
+          _store.current,
+          verification: SessionVerification.cachedUnverified,
+        );
       }
       rethrow;
     }

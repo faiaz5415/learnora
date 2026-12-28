@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../common_widgets/unsaved_draft_guard.dart';
 import '../../../common_widgets/custom_button.dart';
 import '../../../common_widgets/custom_text_field.dart';
 import '../../../common_widgets/status_banner.dart';
@@ -30,31 +31,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Edit profile')),
-    body: ListView(
-      padding: const EdgeInsets.all(AppSizes.screenPadding),
-      children: [
-        const StatusBanner(
-          title: 'Profile changes not connected',
-          message:
-              'Your real account remains unchanged. Saving is unavailable until the profile endpoint is connected.',
-        ),
-        const SizedBox(height: AppSizes.lg),
-        CustomTextField(
-          label: 'Full name',
-          controller: _name,
-          textInputAction: TextInputAction.done,
-        ),
-        const SizedBox(height: AppSizes.lg),
-        CustomTextField(
-          label: 'Email address',
-          controller: _email,
-          enabled: false,
-        ),
-        const SizedBox(height: AppSizes.lg),
-        const CustomButton(title: 'Save changes', onPressed: null),
-      ],
+  Widget build(BuildContext context) => UnsavedDraftGuard(
+    isDirty: () => _name.text != widget.user.name,
+    changes: _name,
+    child: Scaffold(
+      appBar: AppBar(title: const Text('Edit profile')),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSizes.screenPadding),
+        children: [
+          const StatusBanner(
+            title: 'Profile changes not connected',
+            message:
+                'Your real account remains unchanged. Saving is unavailable until the profile endpoint is connected.',
+          ),
+          const SizedBox(height: AppSizes.lg),
+          CustomTextField(
+            label: 'Full name',
+            controller: _name,
+            textInputAction: TextInputAction.done,
+          ),
+          const SizedBox(height: AppSizes.lg),
+          CustomTextField(
+            label: 'Email address',
+            controller: _email,
+            enabled: false,
+          ),
+          const SizedBox(height: AppSizes.lg),
+          const CustomButton(title: 'Save changes', onPressed: null),
+        ],
+      ),
     ),
   );
 }

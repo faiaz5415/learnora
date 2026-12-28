@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../common_widgets/unsaved_draft_guard.dart';
 import 'package:flutter/services.dart';
 import '../../../common_widgets/custom_button.dart';
 import '../../../common_widgets/custom_text_field.dart';
@@ -86,93 +87,102 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => InstructorPage(
-    role: widget.role,
-    title: widget.course == null ? 'Create course' : 'Edit course',
-    bottom: CustomButton(title: 'Review draft', onPressed: _review),
-    children: [
-      const StatusBanner(
-        title: 'Course draft only',
-        message:
-            'Create and edit fields here to review the UI. Publishing and saving will require the course API.',
-      ),
-      Form(
-        key: _form,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CustomTextField(
-              label: 'Course title',
-              controller: _title,
-              hint: 'e.g. Flutter Foundations',
-              validator: _required,
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              label: 'Description',
-              controller: _description,
-              hint: 'What will students learn?',
-              maxLines: 5,
-              validator: _required,
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Category'),
-              items: _categories.values
-                  .map(
-                    (category) => DropdownMenuItem(
-                      value: category,
-                      child: Text(category),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) setState(() => _category = value);
-              },
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _level,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Level'),
-              items: ['Beginner', 'Intermediate', 'Advanced']
-                  .map(
-                    (level) =>
-                        DropdownMenuItem(value: level, child: Text(level)),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) setState(() => _level = value);
-              },
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              label: 'Price (BDT)',
-              controller: _price,
-              hint: '0 for a free course',
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              validator: (value) => int.tryParse(value ?? '') == null
-                  ? 'Enter a valid price'
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            const CustomButton(
-              title: 'Upload course thumbnail',
-              icon: Icons.image_outlined,
-              variant: CustomButtonVariant.secondary,
-              onPressed: null,
-            ),
-          ],
+  Widget build(BuildContext context) => UnsavedDraftGuard(
+    isDirty: () =>
+        _title.text != (widget.course?.title ?? '') ||
+        _description.text.isNotEmpty ||
+        _price.text.isNotEmpty ||
+        _category != (_categories[widget.course?.subject] ?? 'Programming') ||
+        _level != 'Beginner',
+    changes: Listenable.merge([_title, _description, _price]),
+    child: InstructorPage(
+      role: widget.role,
+      title: widget.course == null ? 'Create course' : 'Edit course',
+      bottom: CustomButton(title: 'Review draft', onPressed: _review),
+      children: [
+        const StatusBanner(
+          title: 'Course draft only',
+          message:
+              'Create and edit fields here to review the UI. Publishing and saving will require the course API.',
         ),
-      ),
-      const StatusBanner(
-        title: 'Content visibility',
-        message:
-            'New courses begin as drafts. Status changes require backend confirmation.',
-      ),
-    ],
+        Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CustomTextField(
+                label: 'Course title',
+                controller: _title,
+                hint: 'e.g. Flutter Foundations',
+                validator: _required,
+              ),
+              const SizedBox(height: 16),
+              CustomTextField(
+                label: 'Description',
+                controller: _description,
+                hint: 'What will students learn?',
+                maxLines: 5,
+                validator: _required,
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: _category,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Category'),
+                items: _categories.values
+                    .map(
+                      (category) => DropdownMenuItem(
+                        value: category,
+                        child: Text(category),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) setState(() => _category = value);
+                },
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: _level,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Level'),
+                items: ['Beginner', 'Intermediate', 'Advanced']
+                    .map(
+                      (level) =>
+                          DropdownMenuItem(value: level, child: Text(level)),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) setState(() => _level = value);
+                },
+              ),
+              const SizedBox(height: 16),
+              CustomTextField(
+                label: 'Price (BDT)',
+                controller: _price,
+                hint: '0 for a free course',
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                validator: (value) => int.tryParse(value ?? '') == null
+                    ? 'Enter a valid price'
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              const CustomButton(
+                title: 'Upload course thumbnail',
+                icon: Icons.image_outlined,
+                variant: CustomButtonVariant.secondary,
+                onPressed: null,
+              ),
+            ],
+          ),
+        ),
+        const StatusBanner(
+          title: 'Content visibility',
+          message:
+              'New courses begin as drafts. Status changes require backend confirmation.',
+        ),
+      ],
+    ),
   );
 }

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../common_widgets/app_card.dart';
-import '../../../common_widgets/state_view.dart';
+import '../../../common_widgets/recoverable_content.dart';
+import '../../../common_widgets/reliability_banner.dart';
 import '../../../common_widgets/status_banner.dart';
 import '../../../common_widgets/status_chip.dart';
 import '../../../constants/app_colors.dart';
@@ -90,10 +91,11 @@ class DownloadsScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSizes.md),
             if (items.isEmpty)
-              const StateView(
-                title: 'No downloads here',
-                message: 'Downloaded lessons will appear in this list.',
-                icon: Icons.download_outlined,
+              const RecoverableContent(
+                phase: ContentPhase.empty,
+                emptyTitle: 'No downloads here',
+                emptyMessage: 'Downloaded lessons will appear in this list.',
+                emptyIcon: Icons.download_outlined,
               )
             else
               for (final item in items) ...[
@@ -222,6 +224,12 @@ class DownloadDetailsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSizes.md),
+        if (item.status == DownloadSampleStatus.failed)
+          const ReliabilityBanner(
+            state: ReliabilityState.downloadFailed,
+            message:
+                'Example failure. Check your connection and free storage before retrying a real download. Retrying is not enabled in this UI.',
+          ),
         const StatusBanner(
           title: 'Sample download',
           message:

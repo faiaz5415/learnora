@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../constants/app_sizes.dart';
-import '../../../navigation/presentation/widgets/sample_data_label.dart';
+import '../../../auth/model/auth_session.dart';
+import '../../../navigation/presentation/widgets/role_detail_page.dart';
 
 class StudentDetailPage extends StatelessWidget {
   const StudentDetailPage({
@@ -17,34 +17,12 @@ class StudentDetailPage extends StatelessWidget {
   final List<Widget>? actions;
   final bool showSample;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title), actions: actions),
-    body: ListView(
-      padding: const EdgeInsets.all(AppSizes.screenPadding),
-      children: [
-        if (showSample) ...[
-          const SampleDataLabel(),
-          const SizedBox(height: AppSizes.lg),
-        ],
-        for (final child in children) ...[
-          child,
-          const SizedBox(height: AppSizes.md),
-        ],
-      ],
-    ),
-    bottomNavigationBar: bottom == null
-        ? null
-        : SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSizes.lg,
-                AppSizes.sm,
-                AppSizes.lg,
-                AppSizes.lg,
-              ),
-              child: bottom,
-            ),
-          ),
+  Widget build(BuildContext context) => RoleDetailPage(
+    role: AppRole.student,
+    title: title,
+    bottom: bottom,
+    actions: actions,
+    sample: showSample,
+    children: children,
   );
 }

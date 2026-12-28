@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../common_widgets/app_card.dart';
 import '../../../common_widgets/status_banner.dart';
+import '../../../common_widgets/reliability_banner.dart';
 import '../../../common_widgets/status_chip.dart';
 import '../../../common_widgets/state_view.dart';
 import '../../../constants/app_sizes.dart';
@@ -135,17 +136,24 @@ class _OrderDetail extends StatelessWidget {
           ],
         ),
       ),
-      StatusBanner(
-        title: switch (order.status) {
-          SampleOrderStatus.paid => 'Sample payment confirmed',
-          SampleOrderStatus.pending => 'Awaiting confirmation',
-          SampleOrderStatus.failed => 'Sample payment failed',
-          SampleOrderStatus.cancelled => 'Sample payment cancelled',
-        },
-        tone: order.status.tone,
-        message:
-            'This is a UI fixture, not a real transaction. Payments and status recovery will be connected to the orders API.',
-      ),
+      if (order.status == SampleOrderStatus.pending)
+        const ReliabilityBanner(
+          state: ReliabilityState.paymentPending,
+          message:
+              'This is an example pending order. For a real transaction, check order status before starting another payment.',
+        )
+      else
+        StatusBanner(
+          title: switch (order.status) {
+            SampleOrderStatus.paid => 'Sample payment confirmed',
+            SampleOrderStatus.pending => 'Awaiting confirmation',
+            SampleOrderStatus.failed => 'Sample payment failed',
+            SampleOrderStatus.cancelled => 'Sample payment cancelled',
+          },
+          tone: order.status.tone,
+          message:
+              'This is a UI fixture, not a real transaction. Payments and status recovery will be connected to the orders API.',
+        ),
     ],
   );
 }

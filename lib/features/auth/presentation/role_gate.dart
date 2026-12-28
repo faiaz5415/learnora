@@ -6,6 +6,9 @@ import '../../student/presentation/student_shell.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_state.dart';
 import '../model/auth_session.dart';
+import '../model/session_verification.dart';
+import '../bloc/auth_event.dart';
+import 'widgets/session_verification_banner.dart';
 import 'login_screen.dart';
 import 'splash_screen.dart';
 
@@ -29,7 +32,19 @@ class RoleGate extends StatelessWidget {
           final user = state.user!;
           final key = ValueKey('${user.id}:${user.role.name}');
           return switch (user.role) {
-            AppRole.student => StudentShell(key: key, user: user),
+            AppRole.student => StudentShell(
+              key: key,
+              user: user,
+              sessionNotice:
+                  state.verification == SessionVerification.cachedUnverified
+                  ? SessionVerificationBanner(
+                      checking: state.isRechecking,
+                      onRetry: () => context.read<AuthBloc>().add(
+                        const AuthRecheckRequested(),
+                      ),
+                    )
+                  : null,
+            ),
             AppRole.instructor ||
             AppRole.admin => ManagementShell(key: key, user: user),
           };

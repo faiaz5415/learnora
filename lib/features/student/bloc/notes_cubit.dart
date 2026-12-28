@@ -2,7 +2,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../model/student_activity.dart';
 
 class NotesCubit extends Cubit<List<LearningNote>> {
-  NotesCubit(List<LearningNote> notes) : super(List.unmodifiable(notes));
+  NotesCubit(List<LearningNote> notes) : super(List.unmodifiable(notes)) {
+    _initial = state;
+  }
+  late final List<LearningNote> _initial;
+  bool get hasChanges => !identical(_initial, state);
   int _nextId = 0;
   void add({
     required String course,

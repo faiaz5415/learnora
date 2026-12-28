@@ -3,7 +3,11 @@ import '../model/instructor_models.dart';
 
 class LessonDraftCubit extends Cubit<List<TeachingLesson>> {
   LessonDraftCubit(List<TeachingLesson> lessons)
-    : super(List.unmodifiable(lessons));
+    : super(List.unmodifiable(lessons)) {
+    _initial = state;
+  }
+  late final List<TeachingLesson> _initial;
+  bool get hasChanges => !identical(_initial, state);
   int _id = 0;
   void save({
     String? id,

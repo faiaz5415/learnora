@@ -33,34 +33,40 @@ class RoleBottomNavigationBar extends StatelessWidget {
         AppSizes.dockInset,
         10,
       ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppSizes.dockRadius),
-          border: Border.all(color: AppColors.border),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x14172033),
-              blurRadius: 20,
-              offset: Offset(0, 7),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var index = 0; index < destinations.length; index++)
-              Expanded(
-                child: _DockItem(
-                  destination: destinations[index],
-                  selected: index == selectedIndex,
-                  accent: accent,
-                  soft: soft,
-                  onTap: () => onSelected(index),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppSizes.dockRadius),
+              border: Border.all(color: AppColors.border),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x14172033),
+                  blurRadius: 20,
+                  offset: Offset(0, 7),
                 ),
-              ),
-          ],
+              ],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var index = 0; index < destinations.length; index++)
+                  Expanded(
+                    child: _DockItem(
+                      destination: destinations[index],
+                      selected: index == selectedIndex,
+                      accent: accent,
+                      soft: soft,
+                      onTap: () => onSelected(index),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -123,6 +129,8 @@ class _DockItem extends StatelessWidget {
                   Text(
                     destination.label,
                     textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextFontStyle.navLabel.copyWith(
                       color: selected ? accent : AppColors.textSecondary,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

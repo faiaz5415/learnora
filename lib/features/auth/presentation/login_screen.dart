@@ -3,13 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../common_widgets/custom_button.dart';
 import '../../../common_widgets/custom_text_field.dart';
-import '../../../common_widgets/status_banner.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/text_font_style.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
+import '../model/auth_failure.dart';
+import 'widgets/auth_failure_banner.dart';
 import 'forgot_password_screen.dart';
 import 'registration_screen.dart';
 import 'widgets/auth_header.dart';
@@ -27,6 +28,7 @@ class LoginScreen extends StatelessWidget {
       isLoading: state.status == AuthStatus.loading,
       sessionExpired: state.requiresReauthentication,
       message: state.message,
+      failure: state.failure,
       onSubmit: (email, password) {
         if (context.read<AuthBloc>().state.status == AuthStatus.loading) return;
         context.read<AuthBloc>().add(
@@ -51,6 +53,7 @@ class LoginView extends StatefulWidget {
     this.onRegister,
     this.onForgotPassword,
     this.message,
+    this.failure,
     this.isLoading = false,
     this.sessionExpired = false,
   });
@@ -59,6 +62,7 @@ class LoginView extends StatefulWidget {
   final VoidCallback? onRegister;
   final VoidCallback? onForgotPassword;
   final String? message;
+  final AuthFailureKind? failure;
   final bool isLoading;
   final bool sessionExpired;
 
@@ -130,7 +134,10 @@ class _LoginViewState extends State<LoginView> {
               ),
             ),
             if (widget.message != null) ...[
-              StatusBanner(title: widget.message!, tone: StatusTone.error),
+              AuthFailureBanner(
+                message: widget.message!,
+                failure: widget.failure,
+              ),
               const SizedBox(height: AppSizes.lg),
             ],
             CustomButton(

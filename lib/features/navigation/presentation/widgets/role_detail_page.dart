@@ -36,6 +36,7 @@ class RoleDetailPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(title: Text(title), actions: actions),
         body: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(AppSizes.screenPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

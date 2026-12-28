@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../networks/exception_handler/api_exception.dart';
 import '../repository/auth_repository.dart';
+import '../model/auth_failure.dart';
+import '../model/session_verification.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 
@@ -29,14 +31,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       case AuthStarted():
         emit(const AuthState(status: AuthStatus.restoring));
         try {
-          final session = await _repository.restore();
-          final user = session?.user;
+          final result = await _repository.restoreWithVerification();
+          final user = result.session?.user;
           emit(
             AuthState(
               status: user != null && user.isActive
                   ? AuthStatus.authenticated
                   : AuthStatus.unauthenticated,
               user: user != null && user.isActive ? user : null,
+              verification: result.verification,
             ),
           );
         } on ApiException catch (error) {
@@ -44,6 +47,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             AuthState(
               status: AuthStatus.unauthenticated,
               message: error.message,
+              failure: AuthFailureKind.fromException(error),
             ),
           );
         } on Object {
@@ -53,6 +57,79 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
               message: 'Could not restore your session. Please sign in.',
             ),
           );
+        }
+      case AuthRecheckRequested():
+        final previous = state;
+        if (previous.status != AuthStatus.authenticated ||
+            previous.verification != SessionVerification.cachedUnverified ||
+            previous.user == null) {
+          return;
+        }
+        emit(
+          AuthState(
+            status: AuthStatus.authenticated,
+            user: previous.user,
+            verification: previous.verification,
+            isRechecking: true,
+          ),
+        );
+        try {
+          final result = await _repository.restoreWithVerification();
+          final user = result.session?.user;
+          if (user == null || !user.isActive) {
+            emit(
+              const AuthState(
+                status: AuthStatus.unauthenticated,
+                requiresReauthentication: true,
+                message: 'Please sign in again.',
+              ),
+            );
+          } else {
+            emit(
+              AuthState(
+                status: AuthStatus.authenticated,
+                user: user,
+                verification: result.verification,
+              ),
+            );
+          }
+        } on ApiException catch (error) {
+          if (_repository.currentSession == null) {
+            emit(
+              const AuthState(
+                status: AuthStatus.unauthenticated,
+                requiresReauthentication: true,
+                message: 'Please sign in again.',
+              ),
+            );
+          } else {
+            emit(
+              AuthState(
+                status: AuthStatus.authenticated,
+                user: previous.user,
+                verification: SessionVerification.cachedUnverified,
+                failure: AuthFailureKind.fromException(error),
+              ),
+            );
+          }
+        } on Object {
+          if (_repository.currentSession == null) {
+            emit(
+              const AuthState(
+                status: AuthStatus.unauthenticated,
+                requiresReauthentication: true,
+              ),
+            );
+          } else {
+            emit(
+              AuthState(
+                status: AuthStatus.authenticated,
+                user: previous.user,
+                verification: SessionVerification.cachedUnverified,
+                failure: AuthFailureKind.unknown,
+              ),
+            );
+          }
         }
       case AuthLoginRequested():
         if (state.status == AuthStatus.authenticated) return;
@@ -71,6 +148,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             AuthState(
               status: AuthStatus.unauthenticated,
               message: error.message,
+              failure: AuthFailureKind.fromException(error),
               requiresReauthentication: reauth,
             ),
           );

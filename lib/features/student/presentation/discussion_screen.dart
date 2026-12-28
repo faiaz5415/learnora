@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../common_widgets/unsaved_draft_guard.dart';
 import '../../../common_widgets/app_card.dart';
 import '../../../common_widgets/custom_button.dart';
 import '../../../common_widgets/custom_text_field.dart';
@@ -25,49 +26,54 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => StudentDetailPage(
-    title: 'Course discussion',
-    bottom: const CustomButton(
-      title: 'Send message',
-      icon: Icons.send_outlined,
-      onPressed: null,
+  Widget build(BuildContext context) => UnsavedDraftGuard(
+    isDirty: () => _message.text.trim().isNotEmpty,
+    changes: _message,
+    child: StudentDetailPage(
+      title: 'Course discussion',
+      bottom: const CustomButton(
+        title: 'Send message',
+        icon: Icons.send_outlined,
+        onPressed: null,
+      ),
+      children: [
+        Text(widget.course.title, style: TextFontStyle.headline),
+        const StatusBanner(
+          title: 'Discussion preview',
+          message:
+              'Messages below are examples. Sending and live updates need the course messaging API and WebSocket.',
+        ),
+        const _DiscussionMessage(
+          name: 'Ayesha',
+          time: '10:20',
+          text:
+              'What is the best way to practise the concepts from this lesson?',
+        ),
+        _DiscussionMessage(
+          name: widget.course.instructor,
+          time: '10:24',
+          text:
+              'Start with the examples in the lesson and try applying them to a small project.',
+          instructor: true,
+        ),
+        const _DiscussionMessage(
+          name: 'Rafi',
+          time: '10:31',
+          text: 'Thanks! That helps a lot.',
+        ),
+        const SizedBox(height: AppSizes.md),
+        CustomTextField(
+          label: 'Message draft',
+          controller: _message,
+          hint: 'Type your question...',
+          maxLines: 3,
+        ),
+        Text(
+          'Draft is only held while this page is open.',
+          style: TextFontStyle.caption,
+        ),
+      ],
     ),
-    children: [
-      Text(widget.course.title, style: TextFontStyle.headline),
-      const StatusBanner(
-        title: 'Discussion preview',
-        message:
-            'Messages below are examples. Sending and live updates need the course messaging API and WebSocket.',
-      ),
-      const _DiscussionMessage(
-        name: 'Ayesha',
-        time: '10:20',
-        text: 'What is the best way to practise the concepts from this lesson?',
-      ),
-      _DiscussionMessage(
-        name: widget.course.instructor,
-        time: '10:24',
-        text:
-            'Start with the examples in the lesson and try applying them to a small project.',
-        instructor: true,
-      ),
-      const _DiscussionMessage(
-        name: 'Rafi',
-        time: '10:31',
-        text: 'Thanks! That helps a lot.',
-      ),
-      const SizedBox(height: AppSizes.md),
-      CustomTextField(
-        label: 'Message draft',
-        controller: _message,
-        hint: 'Type your question...',
-        maxLines: 3,
-      ),
-      Text(
-        'Draft is only held while this page is open.',
-        style: TextFontStyle.caption,
-      ),
-    ],
   );
 }
 

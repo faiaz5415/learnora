@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../common_widgets/custom_button.dart';
-import '../../../common_widgets/state_view.dart';
+import '../../../common_widgets/recoverable_content.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/text_font_style.dart';
 import '../../navigation/presentation/widgets/sample_data_label.dart';
@@ -146,12 +146,12 @@ class _ExploreBodyState extends State<_ExploreBody> {
         ),
         const SizedBox(height: AppSizes.md),
         if (state.courses.isEmpty)
-          StateView(
-            title: 'No courses match',
+          RecoverableContent(
+            phase: ContentPhase.noResults,
+            emptyTitle: 'No courses match',
             message: 'Try another search or clear the selected filters.',
-            icon: Icons.search_off,
-            actionLabel: 'Clear search and filters',
-            onAction: () {
+            retryLabel: 'Clear search and filters',
+            onRetry: () {
               _search.clear();
               context.read<CatalogCubit>()
                 ..search('')

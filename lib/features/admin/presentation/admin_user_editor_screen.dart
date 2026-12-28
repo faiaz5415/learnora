@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../common_widgets/unsaved_draft_guard.dart';
 import '../../../common_widgets/custom_button.dart';
 import '../../../common_widgets/custom_text_field.dart';
 import '../../../common_widgets/status_banner.dart';
@@ -106,91 +107,101 @@ class _AdminUserEditorScreenState extends State<AdminUserEditorScreen> {
       AdminUserEditorMode.name => 'Edit name',
       AdminUserEditorMode.role => 'Change role',
     };
-    return AdminPage(
-      title: title,
-      bottom: CustomButton(
-        title: 'Review draft',
-        onPressed:
-            widget.mode == AdminUserEditorMode.role &&
-                _role == widget.target?.role
-            ? null
-            : _review,
-      ),
-      children: [
-        const StatusBanner(
-          title: 'Review-only form',
-          message:
-              'Use dummy values to review an account change. Nothing is created or updated until the real user API is connected.',
+    return UnsavedDraftGuard(
+      isDirty: () =>
+          _name.text != (widget.target?.name ?? '') ||
+          _email.text != (widget.target?.email ?? '') ||
+          _password.text.isNotEmpty ||
+          _role != (widget.target?.role ?? AppRole.student),
+      changes: Listenable.merge([_name, _email, _password]),
+      child: AdminPage(
+        title: title,
+        bottom: CustomButton(
+          title: 'Review draft',
+          onPressed:
+              widget.mode == AdminUserEditorMode.role &&
+                  _role == widget.target?.role
+              ? null
+              : _review,
         ),
-        Form(
-          key: _form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (_creating || widget.mode == AdminUserEditorMode.name)
-                CustomTextField(
-                  label: 'Full name',
-                  controller: _name,
-                  validator: AuthValidators.name,
-                ),
-              if (_creating) ...[
-                const SizedBox(height: AppSizes.lg),
-                CustomTextField(
-                  label: 'Email',
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  validator: AuthValidators.email,
-                ),
-                const SizedBox(height: AppSizes.lg),
-                AuthPasswordField(
-                  label: 'Temporary password',
-                  controller: _password,
-                  isNewPassword: true,
-                  validator: AuthValidators.newPassword,
-                ),
-              ],
-              if (_creating || widget.mode == AdminUserEditorMode.role) ...[
-                if (_creating) const SizedBox(height: AppSizes.lg),
-                if (!_creating) ...[
-                  Text('${widget.target!.name} | ${widget.target!.email}'),
-                  const SizedBox(height: AppSizes.md),
-                ],
-                DropdownButtonFormField<AppRole>(
-                  initialValue: _role,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Account role'),
-                  items: AppRole.values
-                      .map(
-                        (role) => DropdownMenuItem(
-                          value: role,
-                          child: Text(RoleNavigationConfig.label(role)),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) setState(() => _role = value);
-                  },
-                ),
-                const SizedBox(height: AppSizes.md),
-                StatusBanner(
-                  title: 'Role permissions',
-                  tone: _role == AppRole.admin
-                      ? StatusTone.warning
-                      : StatusTone.info,
-                  message: switch (_role) {
-                    AppRole.student =>
-                      'Learn, enroll in courses and complete assessments.',
-                    AppRole.instructor =>
-                      'Manage owned courses, lessons and student assessments.',
-                    AppRole.admin =>
-                      'Access platform-wide management and sensitive account actions. Confirm authorization before granting this role.',
-                  },
-                ),
-              ],
-            ],
+        children: [
+          const StatusBanner(
+            title: 'Review-only form',
+            message:
+                'Use dummy values to review an account change. Nothing is created or updated until the real user API is connected.',
           ),
-        ),
-      ],
+          Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_creating || widget.mode == AdminUserEditorMode.name)
+                  CustomTextField(
+                    label: 'Full name',
+                    controller: _name,
+                    validator: AuthValidators.name,
+                  ),
+                if (_creating) ...[
+                  const SizedBox(height: AppSizes.lg),
+                  CustomTextField(
+                    label: 'Email',
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    validator: AuthValidators.email,
+                  ),
+                  const SizedBox(height: AppSizes.lg),
+                  AuthPasswordField(
+                    label: 'Temporary password',
+                    controller: _password,
+                    isNewPassword: true,
+                    validator: AuthValidators.newPassword,
+                  ),
+                ],
+                if (_creating || widget.mode == AdminUserEditorMode.role) ...[
+                  if (_creating) const SizedBox(height: AppSizes.lg),
+                  if (!_creating) ...[
+                    Text('${widget.target!.name} | ${widget.target!.email}'),
+                    const SizedBox(height: AppSizes.md),
+                  ],
+                  DropdownButtonFormField<AppRole>(
+                    initialValue: _role,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Account role',
+                    ),
+                    items: AppRole.values
+                        .map(
+                          (role) => DropdownMenuItem(
+                            value: role,
+                            child: Text(RoleNavigationConfig.label(role)),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) setState(() => _role = value);
+                    },
+                  ),
+                  const SizedBox(height: AppSizes.md),
+                  StatusBanner(
+                    title: 'Role permissions',
+                    tone: _role == AppRole.admin
+                        ? StatusTone.warning
+                        : StatusTone.info,
+                    message: switch (_role) {
+                      AppRole.student =>
+                        'Learn, enroll in courses and complete assessments.',
+                      AppRole.instructor =>
+                        'Manage owned courses, lessons and student assessments.',
+                      AppRole.admin =>
+                        'Access platform-wide management and sensitive account actions. Confirm authorization before granting this role.',
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

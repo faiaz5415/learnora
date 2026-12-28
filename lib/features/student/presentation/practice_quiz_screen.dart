@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../common_widgets/unsaved_draft_guard.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../common_widgets/app_card.dart';
 import '../../../common_widgets/custom_button.dart';
@@ -71,13 +72,15 @@ class _QuizFlowState extends State<_QuizFlow> {
             onPressed: () => setState(() => started = true),
           ),
           children: [
-            const CircleAvatar(
-              radius: 42,
-              backgroundColor: AppColors.primarySoft,
-              child: Icon(
-                Icons.quiz_outlined,
-                color: AppColors.primary,
-                size: 42,
+            const Center(
+              child: CircleAvatar(
+                radius: 42,
+                backgroundColor: AppColors.primarySoft,
+                child: Icon(
+                  Icons.quiz_outlined,
+                  color: AppColors.primary,
+                  size: 42,
+                ),
               ),
             ),
             Text(
@@ -188,116 +191,122 @@ class _QuizFlowState extends State<_QuizFlow> {
         );
       }
       if (review) {
-        return StudentDetailPage(
-          title: 'Review answers',
-          bottom: CustomButton(
-            title: 'Finish practice',
-            onPressed: state.answers.length == count
-                ? () => _confirmFinish(context)
-                : null,
-          ),
-          children: [
-            Text(
-              '${state.answers.length} of $count answered',
-              style: TextFontStyle.headline,
+        return UnsavedDraftGuard(
+          isDirty: () => state.answers.isNotEmpty,
+          child: StudentDetailPage(
+            title: 'Review answers',
+            bottom: CustomButton(
+              title: 'Finish practice',
+              onPressed: state.answers.length == count
+                  ? () => _confirmFinish(context)
+                  : null,
             ),
-            const StatusBanner(
-              title: 'Check your answers',
-              message: 'Tap any question to make a change.',
-            ),
-            for (var i = 0; i < count; i++)
-              AppCard(
-                onTap: () {
-                  cubit.goTo(i);
-                  setState(() => review = false);
-                },
-                child: Row(
-                  children: [
-                    Icon(
-                      state.answers.containsKey(i)
-                          ? Icons.check_circle_outline
-                          : Icons.radio_button_unchecked,
-                      color: state.answers.containsKey(i)
-                          ? AppColors.success
-                          : AppColors.warning,
-                    ),
-                    const SizedBox(width: AppSizes.md),
-                    Expanded(
-                      child: Text(
-                        'Question ${i + 1}: ${quiz.questions[i].prompt}',
-                        style: TextFontStyle.body,
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right),
-                  ],
-                ),
+            children: [
+              Text(
+                '${state.answers.length} of $count answered',
+                style: TextFontStyle.headline,
               ),
-          ],
+              const StatusBanner(
+                title: 'Check your answers',
+                message: 'Tap any question to make a change.',
+              ),
+              for (var i = 0; i < count; i++)
+                AppCard(
+                  onTap: () {
+                    cubit.goTo(i);
+                    setState(() => review = false);
+                  },
+                  child: Row(
+                    children: [
+                      Icon(
+                        state.answers.containsKey(i)
+                            ? Icons.check_circle_outline
+                            : Icons.radio_button_unchecked,
+                        color: state.answers.containsKey(i)
+                            ? AppColors.success
+                            : AppColors.warning,
+                      ),
+                      const SizedBox(width: AppSizes.md),
+                      Expanded(
+                        child: Text(
+                          'Question ${i + 1}: ${quiz.questions[i].prompt}',
+                          style: TextFontStyle.body,
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         );
       }
       final question = quiz.questions[state.index];
-      return StudentDetailPage(
-        key: ValueKey(state.index),
-        title: 'Practice quiz',
-        bottom: Row(
-          children: [
-            Expanded(
-              child: CustomButton(
-                title: 'Previous',
-                variant: CustomButtonVariant.secondary,
-                onPressed: state.index > 0
-                    ? () => cubit.goTo(state.index - 1)
-                    : null,
-              ),
-            ),
-            const SizedBox(width: AppSizes.md),
-            Expanded(
-              child: CustomButton(
-                title: state.index == count - 1 ? 'Review' : 'Next',
-                onPressed: () {
-                  if (state.index == count - 1) {
-                    setState(() => review = true);
-                  } else {
-                    cubit.goTo(state.index + 1);
-                  }
-                },
-              ),
-            ),
-          ],
-        ),
-        children: [
-          Row(
+      return UnsavedDraftGuard(
+        isDirty: () => state.answers.isNotEmpty,
+        child: StudentDetailPage(
+          key: ValueKey(state.index),
+          title: 'Practice quiz',
+          bottom: Row(
             children: [
               Expanded(
-                child: Text(
-                  'Question ${state.index + 1} of $count',
-                  style: TextFontStyle.bodyStrong,
+                child: CustomButton(
+                  title: 'Previous',
+                  variant: CustomButtonVariant.secondary,
+                  onPressed: state.index > 0
+                      ? () => cubit.goTo(state.index - 1)
+                      : null,
                 ),
               ),
-              Text(
-                '${state.answers.length} answered',
-                style: TextFontStyle.caption,
+              const SizedBox(width: AppSizes.md),
+              Expanded(
+                child: CustomButton(
+                  title: state.index == count - 1 ? 'Review' : 'Next',
+                  onPressed: () {
+                    if (state.index == count - 1) {
+                      setState(() => review = true);
+                    } else {
+                      cubit.goTo(state.index + 1);
+                    }
+                  },
+                ),
               ),
             ],
           ),
-          LinearProgressIndicator(
-            value: state.answers.length / count,
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          Text(question.prompt, style: TextFontStyle.headline),
-          for (var i = 0; i < question.options.length; i++)
-            _QuizOption(
-              label: question.options[i],
-              index: i,
-              selected: state.answers[state.index] == i,
-              onTap: () => cubit.choose(i),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Question ${state.index + 1} of $count',
+                    style: TextFontStyle.bodyStrong,
+                  ),
+                ),
+                Text(
+                  '${state.answers.length} answered',
+                  style: TextFontStyle.caption,
+                ),
+              ],
             ),
-          TextButton(
-            onPressed: () => setState(() => review = true),
-            child: const Text('Review all questions'),
-          ),
-        ],
+            LinearProgressIndicator(
+              value: state.answers.length / count,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            Text(question.prompt, style: TextFontStyle.headline),
+            for (var i = 0; i < question.options.length; i++)
+              _QuizOption(
+                label: question.options[i],
+                index: i,
+                selected: state.answers[state.index] == i,
+                onTap: () => cubit.choose(i),
+              ),
+            TextButton(
+              onPressed: () => setState(() => review = true),
+              child: const Text('Review all questions'),
+            ),
+          ],
+        ),
       );
     },
   );

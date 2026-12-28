@@ -18,12 +18,14 @@ import 'my_learning_screen.dart';
 import 'student_home_screen.dart';
 
 class StudentShell extends StatelessWidget {
-  const StudentShell({super.key, required this.user});
+  const StudentShell({super.key, required this.user, this.sessionNotice});
   final AuthUser user;
+  final Widget? sessionNotice;
 
   @override
   Widget build(BuildContext context) => RoleWorkspace(
     role: AppRole.student,
+    topNotice: sessionNotice,
     pages: [
       StudentHomeScreen(user: user),
       const MyLearningScreen(),
