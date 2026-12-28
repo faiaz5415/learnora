@@ -29,6 +29,11 @@ class _InstructorDiscussionScreenState
   @override
   Widget build(BuildContext context) => InstructorPage(
     title: 'Course discussion',
+    bottom: const CustomButton(
+      title: 'Send reply',
+      icon: Icons.send_outlined,
+      onPressed: null,
+    ),
     children: [
       Text(widget.course.title, style: TextFontStyle.headline),
       const StatusBanner(
@@ -84,10 +89,5 @@ class _InstructorDiscussionScreenState
         maxLines: 4,
       ),
     ],
-    bottom: const CustomButton(
-      title: 'Send reply',
-      icon: Icons.send_outlined,
-      onPressed: null,
-    ),
   );
 }

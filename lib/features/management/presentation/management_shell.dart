@@ -11,7 +11,10 @@ import '../../instructor/presentation/media_library_screen.dart';
 import '../../instructor/presentation/course_editor_screen.dart';
 import 'managed_courses_screen.dart';
 import 'assessment_queue_screen.dart';
-import 'user_directory_screen.dart';
+import '../../admin/presentation/admin_dashboard_screen.dart';
+import '../../admin/presentation/admin_user_directory_screen.dart';
+import '../../admin/presentation/admin_courses_screen.dart';
+import '../../admin/presentation/admin_user_editor_screen.dart';
 
 class ManagementShell extends StatelessWidget {
   const ManagementShell({super.key, required this.user});
@@ -32,13 +35,16 @@ class ManagementShell extends StatelessWidget {
       child: RoleWorkspace(
         role: user.role,
         pages: [
-          ManagementDashboard(user: user),
           if (admin)
-            const UserDirectoryScreen()
+            AdminDashboardScreen(user: user)
+          else
+            ManagementDashboard(user: user),
+          if (admin)
+            AdminUserDirectoryScreen(actor: user)
           else
             const ManagedCoursesScreen(admin: false),
           if (admin)
-            const ManagedCoursesScreen(admin: true)
+            const AdminCoursesScreen()
           else
             const AssessmentQueueScreen(),
           _ManagementMore(user: user),
@@ -56,7 +62,20 @@ class _ManagementMore extends StatelessWidget {
   Widget build(BuildContext context) => AccountMoreScreen(
     user: user,
     extraActions: [
-      if (user.role == AppRole.admin)
+      if (user.role == AppRole.admin) ...[
+        AccountAction(
+          title: 'Create user',
+          subtitle: 'Review new account details',
+          icon: Icons.person_add_outlined,
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => AdminUserEditorScreen(
+                actor: user,
+                mode: AdminUserEditorMode.create,
+              ),
+            ),
+          ),
+        ),
         AccountAction(
           title: 'Users',
           subtitle: 'Account management',
@@ -64,6 +83,7 @@ class _ManagementMore extends StatelessWidget {
           onTap: () =>
               context.read<RoleNavigationCubit>().open(RoleDestination.users),
         ),
+      ],
       AccountAction(
         title: user.role == AppRole.admin ? 'Courses' : 'My Courses',
         subtitle: 'Course workspace',

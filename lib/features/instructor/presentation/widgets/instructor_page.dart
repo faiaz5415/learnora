@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../constants/app_colors.dart';
-import '../../../../constants/app_sizes.dart';
-import '../../../navigation/presentation/widgets/sample_data_label.dart';
+import '../../../auth/model/auth_session.dart';
+import '../../../navigation/presentation/widgets/role_detail_page.dart';
 
 class InstructorPage extends StatelessWidget {
   const InstructorPage({
@@ -10,50 +9,20 @@ class InstructorPage extends StatelessWidget {
     required this.children,
     this.bottom,
     this.actions,
+    this.role = AppRole.instructor,
   });
+  final AppRole role;
   final String title;
   final List<Widget> children;
   final Widget? bottom;
   final List<Widget>? actions;
+
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(
-          primary: AppColors.secondary,
-          primaryContainer: AppColors.secondarySoft,
-          onPrimaryContainer: AppColors.secondary,
-        ),
-      ),
-      child: Scaffold(
-        appBar: AppBar(title: Text(title), actions: actions),
-        // Small draft forms stay mounted, even when the keyboard or font scaling
-        // moves fields outside the viewport. Remote rosters will be paginated.
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSizes.screenPadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SampleDataLabel(),
-              const SizedBox(height: AppSizes.lg),
-              for (final child in children) ...[
-                child,
-                const SizedBox(height: AppSizes.md),
-              ],
-            ],
-          ),
-        ),
-        bottomNavigationBar: bottom == null
-            ? null
-            : SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSizes.lg),
-                  child: bottom,
-                ),
-              ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => RoleDetailPage(
+    role: role,
+    title: title,
+    bottom: bottom,
+    actions: actions,
+    children: children,
+  );
 }

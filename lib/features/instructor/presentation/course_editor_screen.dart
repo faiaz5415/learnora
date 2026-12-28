@@ -5,11 +5,17 @@ import '../../../common_widgets/custom_text_field.dart';
 import '../../../common_widgets/status_banner.dart';
 import '../../../constants/text_font_style.dart';
 import '../../management/model/management_sample.dart';
+import '../../auth/model/auth_session.dart';
 import 'widgets/instructor_page.dart';
 
 class CourseEditorScreen extends StatefulWidget {
-  const CourseEditorScreen({super.key, this.course});
+  const CourseEditorScreen({
+    super.key,
+    this.course,
+    this.role = AppRole.instructor,
+  });
   final ManagementCourse? course;
+  final AppRole role;
   @override
   State<CourseEditorScreen> createState() => _CourseEditorScreenState();
 }
@@ -81,7 +87,9 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
 
   @override
   Widget build(BuildContext context) => InstructorPage(
+    role: widget.role,
     title: widget.course == null ? 'Create course' : 'Edit course',
+    bottom: CustomButton(title: 'Review draft', onPressed: _review),
     children: [
       const StatusBanner(
         title: 'Course draft only',
@@ -166,6 +174,5 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
             'New courses begin as drafts. Status changes require backend confirmation.',
       ),
     ],
-    bottom: CustomButton(title: 'Review draft', onPressed: _review),
   );
 }

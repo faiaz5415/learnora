@@ -30,8 +30,9 @@ abstract final class AuthValidators {
   }
 
   static String? resetCode(String? value) {
-    if (!RegExp(r'^\d{6}$').hasMatch(value ?? ''))
+    if (!RegExp(r'^\d{6}$').hasMatch(value ?? '')) {
       return 'Enter the 6-digit code.';
+    }
     return null;
   }
 }

@@ -7,6 +7,7 @@ import '../../../constants/app_sizes.dart';
 import '../../../constants/text_font_style.dart';
 import '../../navigation/presentation/widgets/sample_data_label.dart';
 import '../../auth/model/auth_session.dart';
+import '../../navigation/model/role_destination.dart';
 
 class _ReadNotificationsCubit extends Cubit<Set<int>> {
   _ReadNotificationsCubit() : super(const {});
@@ -68,6 +69,12 @@ class NotificationsScreen extends StatelessWidget {
   ];
 
   static const _adminNotifications = [
+    (
+      'New instructor account',
+      'Example instructor account created for review.',
+      '40 min ago',
+      Icons.person_add_outlined,
+    ),
     (
       'Course published',
       'A course is now visible in the catalog.',
@@ -131,10 +138,10 @@ class NotificationsScreen extends StatelessWidget {
                     CircleAvatar(
                       backgroundColor: read.contains(i)
                           ? AppColors.background
-                          : AppColors.primarySoft,
+                          : RoleNavigationConfig.softAccent(role),
                       child: Icon(
                         _notifications[i].$4,
-                        color: AppColors.primary,
+                        color: RoleNavigationConfig.accent(role),
                       ),
                     ),
                     const SizedBox(width: AppSizes.md),
@@ -157,10 +164,10 @@ class NotificationsScreen extends StatelessWidget {
                       ),
                     ),
                     if (!read.contains(i))
-                      const Icon(
+                      Icon(
                         Icons.circle,
                         size: 9,
-                        color: AppColors.primary,
+                        color: RoleNavigationConfig.accent(role),
                       ),
                   ],
                 ),

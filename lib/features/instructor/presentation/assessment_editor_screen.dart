@@ -103,6 +103,7 @@ class _AssessmentEditorScreenState extends State<AssessmentEditorScreen> {
   @override
   Widget build(BuildContext context) => InstructorPage(
     title: widget.assessment == null ? 'Create assessment' : 'Edit assessment',
+    bottom: CustomButton(title: 'Review draft', onPressed: _review),
     children: [
       const StatusBanner(
         title: 'Draft editor',
@@ -286,7 +287,6 @@ class _AssessmentEditorScreenState extends State<AssessmentEditorScreen> {
         ),
       ),
     ],
-    bottom: CustomButton(title: 'Review draft', onPressed: _review),
   );
 }
 

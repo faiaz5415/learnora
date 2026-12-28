@@ -5,18 +5,24 @@ import '../../../common_widgets/custom_text_field.dart';
 import '../../../common_widgets/state_view.dart';
 import '../../../common_widgets/status_chip.dart';
 import '../../../common_widgets/status_banner.dart';
-import '../../../constants/app_colors.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/text_font_style.dart';
 import '../../management/model/management_sample.dart';
+import '../../auth/model/auth_session.dart';
+import '../../navigation/model/role_destination.dart';
 import '../../management/presentation/widgets/management_filters.dart';
 import '../bloc/learner_filter_cubit.dart';
 import '../data/instructor_ui_samples.dart';
 import 'widgets/instructor_page.dart';
 
 class LearnerRosterScreen extends StatelessWidget {
-  const LearnerRosterScreen({super.key, required this.course});
+  const LearnerRosterScreen({
+    super.key,
+    required this.course,
+    this.role = AppRole.instructor,
+  });
   final ManagementCourse course;
+  final AppRole role;
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => LearnerFilterCubit(),
@@ -25,6 +31,7 @@ class LearnerRosterScreen extends StatelessWidget {
         final cubit = context.read<LearnerFilterCubit>();
         final learners = state.apply(InstructorUiSamples.learners(course));
         return InstructorPage(
+          role: role,
           title: 'Learners',
           children: [
             Text(course.title, style: TextFontStyle.headline),
@@ -57,11 +64,13 @@ class LearnerRosterScreen extends StatelessWidget {
                     Row(
                       children: [
                         CircleAvatar(
-                          backgroundColor: AppColors.secondarySoft,
+                          backgroundColor: RoleNavigationConfig.softAccent(
+                            role,
+                          ),
                           child: Text(
                             learner.name[0],
                             style: TextFontStyle.bodyStrong.copyWith(
-                              color: AppColors.secondary,
+                              color: RoleNavigationConfig.accent(role),
                             ),
                           ),
                         ),
@@ -83,8 +92,8 @@ class LearnerRosterScreen extends StatelessWidget {
                     const SizedBox(height: AppSizes.md),
                     LinearProgressIndicator(
                       value: learner.progress,
-                      color: AppColors.secondary,
-                      backgroundColor: AppColors.secondarySoft,
+                      color: RoleNavigationConfig.accent(role),
+                      backgroundColor: RoleNavigationConfig.softAccent(role),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     const SizedBox(height: AppSizes.sm),

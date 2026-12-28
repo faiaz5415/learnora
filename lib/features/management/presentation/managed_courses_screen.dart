@@ -15,6 +15,7 @@ import '../../navigation/presentation/widgets/workspace_page.dart';
 import '../model/management_sample.dart';
 import '../../instructor/presentation/course_editor_screen.dart';
 import '../../instructor/presentation/instructor_course_workspace.dart';
+import '../../admin/presentation/admin_course_detail_screen.dart';
 import '../../../common_widgets/custom_button.dart';
 import 'widgets/management_filters.dart';
 
@@ -91,7 +92,7 @@ class ManagedCourseCard extends StatelessWidget {
     onTap: () => Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => admin
-            ? ManagedCourseDetails(course: course, admin: true)
+            ? AdminCourseDetailScreen(course: course)
             : InstructorCourseWorkspace(course: course),
       ),
     ),
@@ -140,82 +141,5 @@ class ManagedCourseCard extends StatelessWidget {
         ),
       ],
     ),
-  );
-}
-
-class ManagedCourseDetails extends StatelessWidget {
-  const ManagedCourseDetails({
-    super.key,
-    required this.course,
-    required this.admin,
-  });
-  final ManagementCourse course;
-  final bool admin;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(admin ? 'Course detail' : 'Course workspace')),
-    body: ListView(
-      padding: const EdgeInsets.all(AppSizes.screenPadding),
-      children: [
-        const SampleDataLabel(),
-        const SizedBox(height: AppSizes.lg),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: AspectRatio(
-            aspectRatio: 16 / 9,
-            child: SvgPicture.asset(
-              AppAssets.cover(course.subject),
-              fit: BoxFit.cover,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSizes.lg),
-        Text(course.title, style: TextFontStyle.headline),
-        const SizedBox(height: AppSizes.sm),
-        Text(course.instructor, style: TextFontStyle.caption),
-        const SizedBox(height: AppSizes.lg),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Course status', style: TextFontStyle.sectionTitle),
-              const SizedBox(height: AppSizes.md),
-              StatusChip(
-                label: course.status,
-                tone: course.status == 'Published'
-                    ? StatusTone.success
-                    : StatusTone.warning,
-              ),
-              const Divider(height: 24),
-              _DetailRow(label: 'Lessons', value: '${course.lessons}'),
-              const SizedBox(height: AppSizes.sm),
-              _DetailRow(
-                label: 'Learners enrolled',
-                value: '${course.learners}',
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSizes.md),
-        const StatusBanner(
-          title: 'Course management',
-          message:
-              'Course authoring, learner rosters and status changes will be connected in the management UI and API phases.',
-        ),
-      ],
-    ),
-  );
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
-  final String label, value;
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(child: Text(label, style: TextFontStyle.body)),
-      Text(value, style: TextFontStyle.bodyStrong),
-    ],
   );
 }

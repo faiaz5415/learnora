@@ -27,6 +27,11 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
   @override
   Widget build(BuildContext context) => StudentDetailPage(
     title: 'Course discussion',
+    bottom: const CustomButton(
+      title: 'Send message',
+      icon: Icons.send_outlined,
+      onPressed: null,
+    ),
     children: [
       Text(widget.course.title, style: TextFontStyle.headline),
       const StatusBanner(
@@ -63,11 +68,6 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
         style: TextFontStyle.caption,
       ),
     ],
-    bottom: const CustomButton(
-      title: 'Send message',
-      icon: Icons.send_outlined,
-      onPressed: null,
-    ),
   );
 }
 

@@ -66,6 +66,10 @@ class _QuizFlowState extends State<_QuizFlow> {
       if (!started) {
         return StudentDetailPage(
           title: 'Quiz overview',
+          bottom: CustomButton(
+            title: 'Start practice',
+            onPressed: () => setState(() => started = true),
+          ),
           children: [
             const CircleAvatar(
               radius: 42,
@@ -108,15 +112,18 @@ class _QuizFlowState extends State<_QuizFlow> {
                   'Official timed quizzes will use the server clock and server-saved answers. Practice answers are only kept while this screen is open.',
             ),
           ],
-          bottom: CustomButton(
-            title: 'Start practice',
-            onPressed: () => setState(() => started = true),
-          ),
         );
       }
       if (state.finished) {
         return StudentDetailPage(
           title: 'Practice result',
+          bottom: CustomButton(
+            title: 'Try again',
+            onPressed: () {
+              setState(() => review = false);
+              cubit.restart();
+            },
+          ),
           children: [
             AppCard(
               child: Column(
@@ -178,18 +185,17 @@ class _QuizFlowState extends State<_QuizFlow> {
                 ),
               ),
           ],
-          bottom: CustomButton(
-            title: 'Try again',
-            onPressed: () {
-              setState(() => review = false);
-              cubit.restart();
-            },
-          ),
         );
       }
       if (review) {
         return StudentDetailPage(
           title: 'Review answers',
+          bottom: CustomButton(
+            title: 'Finish practice',
+            onPressed: state.answers.length == count
+                ? () => _confirmFinish(context)
+                : null,
+          ),
           children: [
             Text(
               '${state.answers.length} of $count answered',
@@ -227,18 +233,38 @@ class _QuizFlowState extends State<_QuizFlow> {
                 ),
               ),
           ],
-          bottom: CustomButton(
-            title: 'Finish practice',
-            onPressed: state.answers.length == count
-                ? () => _confirmFinish(context)
-                : null,
-          ),
         );
       }
       final question = quiz.questions[state.index];
       return StudentDetailPage(
         key: ValueKey(state.index),
         title: 'Practice quiz',
+        bottom: Row(
+          children: [
+            Expanded(
+              child: CustomButton(
+                title: 'Previous',
+                variant: CustomButtonVariant.secondary,
+                onPressed: state.index > 0
+                    ? () => cubit.goTo(state.index - 1)
+                    : null,
+              ),
+            ),
+            const SizedBox(width: AppSizes.md),
+            Expanded(
+              child: CustomButton(
+                title: state.index == count - 1 ? 'Review' : 'Next',
+                onPressed: () {
+                  if (state.index == count - 1) {
+                    setState(() => review = true);
+                  } else {
+                    cubit.goTo(state.index + 1);
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
         children: [
           Row(
             children: [
@@ -272,32 +298,6 @@ class _QuizFlowState extends State<_QuizFlow> {
             child: const Text('Review all questions'),
           ),
         ],
-        bottom: Row(
-          children: [
-            Expanded(
-              child: CustomButton(
-                title: 'Previous',
-                variant: CustomButtonVariant.secondary,
-                onPressed: state.index > 0
-                    ? () => cubit.goTo(state.index - 1)
-                    : null,
-              ),
-            ),
-            const SizedBox(width: AppSizes.md),
-            Expanded(
-              child: CustomButton(
-                title: state.index == count - 1 ? 'Review' : 'Next',
-                onPressed: () {
-                  if (state.index == count - 1) {
-                    setState(() => review = true);
-                  } else {
-                    cubit.goTo(state.index + 1);
-                  }
-                },
-              ),
-            ),
-          ],
-        ),
       );
     },
   );

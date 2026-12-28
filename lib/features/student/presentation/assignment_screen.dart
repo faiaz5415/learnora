@@ -28,6 +28,9 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
     final assignment = widget.assignment;
     return StudentDetailPage(
       title: 'Assignment',
+      bottom: assignment.grade == null
+          ? const CustomButton(title: 'Submit assignment', onPressed: null)
+          : null,
       children: [
         Text(assignment.title, style: TextFontStyle.headline),
         Text(
@@ -71,9 +74,6 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
           ),
         ],
       ],
-      bottom: assignment.grade == null
-          ? const CustomButton(title: 'Submit assignment', onPressed: null)
-          : null,
     );
   }
 }

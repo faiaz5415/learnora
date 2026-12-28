@@ -72,6 +72,11 @@ class _LessonManager extends StatelessWidget {
   ) => BlocBuilder<LessonDraftCubit, List<TeachingLesson>>(
     builder: (context, lessons) => InstructorPage(
       title: 'Manage lessons',
+      bottom: CustomButton(
+        title: 'Add lesson',
+        icon: Icons.add,
+        onPressed: () => _edit(context, null),
+      ),
       children: [
         Text(course.title, style: TextFontStyle.headline),
         const StatusBanner(
@@ -165,11 +170,6 @@ class _LessonManager extends StatelessWidget {
           variant: CustomButtonVariant.secondary,
         ),
       ],
-      bottom: CustomButton(
-        title: 'Add lesson',
-        icon: Icons.add,
-        onPressed: () => _edit(context, null),
-      ),
     ),
   );
 }
@@ -205,6 +205,23 @@ class _LessonEditorState extends State<_LessonEditor> {
   @override
   Widget build(BuildContext context) => InstructorPage(
     title: widget.lesson == null ? 'Add lesson' : 'Edit lesson',
+    bottom: CustomButton(
+      title: 'Save local draft',
+      onPressed: () {
+        if (_form.currentState!.validate()) {
+          Navigator.pop(
+            context,
+            TeachingLesson(
+              id: widget.lesson?.id ?? '',
+              title: _title.text,
+              type: _type,
+              content: _content.text,
+              preview: _preview,
+            ),
+          );
+        }
+      },
+    ),
     children: [
       const StatusBanner(
         title: 'Lesson draft',
@@ -266,22 +283,5 @@ class _LessonEditorState extends State<_LessonEditor> {
         ),
       ),
     ],
-    bottom: CustomButton(
-      title: 'Save local draft',
-      onPressed: () {
-        if (_form.currentState!.validate()) {
-          Navigator.pop(
-            context,
-            TeachingLesson(
-              id: widget.lesson?.id ?? '',
-              title: _title.text,
-              type: _type,
-              content: _content.text,
-              preview: _preview,
-            ),
-          );
-        }
-      },
-    ),
   );
 }

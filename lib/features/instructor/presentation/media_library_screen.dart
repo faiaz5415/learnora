@@ -13,6 +13,11 @@ class MediaLibraryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InstructorPage(
     title: 'Media library',
+    bottom: const CustomButton(
+      title: 'Upload media',
+      icon: Icons.upload_outlined,
+      onPressed: null,
+    ),
     children: [
       const StatusBanner(
         title: 'Sample uploads',
@@ -72,10 +77,5 @@ class MediaLibraryScreen extends StatelessWidget {
           ),
         ),
     ],
-    bottom: const CustomButton(
-      title: 'Upload media',
-      icon: Icons.upload_outlined,
-      onPressed: null,
-    ),
   );
 }

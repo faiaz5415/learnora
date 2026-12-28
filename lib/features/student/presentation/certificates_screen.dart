@@ -54,6 +54,7 @@ class CertificatePreviewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => StudentDetailPage(
     title: 'Certificate preview',
+    bottom: const CustomButton(title: 'Claim certificate', onPressed: null),
     children: [
       AppCard(
         child: Container(
@@ -100,6 +101,5 @@ class CertificatePreviewScreen extends StatelessWidget {
             'Claiming, downloading the PDF and verification require the official certificate API.',
       ),
     ],
-    bottom: const CustomButton(title: 'Claim certificate', onPressed: null),
   );
 }

@@ -102,6 +102,11 @@ class _NotesViewState extends State<_NotesView> {
           .toList();
       return StudentDetailPage(
         title: 'My notes',
+        bottom: CustomButton(
+          title: 'Add note',
+          icon: Icons.add,
+          onPressed: () => _edit(null),
+        ),
         children: [
           const StatusBanner(
             title: 'Local UI drafts',
@@ -157,11 +162,6 @@ class _NotesViewState extends State<_NotesView> {
               ),
             ),
         ],
-        bottom: CustomButton(
-          title: 'Add note',
-          icon: Icons.add,
-          onPressed: () => _edit(null),
-        ),
       );
     },
   );
@@ -208,6 +208,17 @@ class _NoteEditorState extends State<_NoteEditor> {
   @override
   Widget build(BuildContext context) => StudentDetailPage(
     title: widget.note == null ? 'Add note' : 'Edit note',
+    bottom: CustomButton(
+      title: 'Save page draft',
+      onPressed: () {
+        if (_form.currentState!.validate()) {
+          Navigator.pop(
+            context,
+            _NoteDraft(_course, _lesson, _body.text.trim()),
+          );
+        }
+      },
+    ),
     children: [
       const StatusBanner(
         title: 'Practice draft',
@@ -271,16 +282,5 @@ class _NoteEditorState extends State<_NoteEditor> {
         ),
       ),
     ],
-    bottom: CustomButton(
-      title: 'Save page draft',
-      onPressed: () {
-        if (_form.currentState!.validate()) {
-          Navigator.pop(
-            context,
-            _NoteDraft(_course, _lesson, _body.text.trim()),
-          );
-        }
-      },
-    ),
   );
 }

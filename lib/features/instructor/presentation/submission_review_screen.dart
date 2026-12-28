@@ -64,6 +64,7 @@ class _SubmissionReviewScreenState extends State<SubmissionReviewScreen> {
     final assessment = widget.assessment;
     return InstructorPage(
       title: 'Submission review',
+      bottom: CustomButton(title: 'Review grade draft', onPressed: _review),
       children: [
         Text(assessment.title, style: TextFontStyle.headline),
         AppCard(
@@ -132,7 +133,6 @@ class _SubmissionReviewScreenState extends State<SubmissionReviewScreen> {
           ),
         ),
       ],
-      bottom: CustomButton(title: 'Review grade draft', onPressed: _review),
     );
   }
 }

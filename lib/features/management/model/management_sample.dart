@@ -11,12 +11,6 @@ class ManagementCourse {
   final int lessons, learners;
 }
 
-class ManagementUser {
-  const ManagementUser(this.name, this.email, this.role, {this.active = true});
-  final String name, email, role;
-  final bool active;
-}
-
 abstract final class ManagementSamples {
   static const instructorCourses = [
     ManagementCourse(
@@ -69,18 +63,6 @@ abstract final class ManagementSamples {
       12,
       48,
       'Archived',
-    ),
-  ];
-  static const users = [
-    ManagementUser('Arifa Rahman', 'arifa@example.com', 'Student'),
-    ManagementUser('Tanvir Hasan', 'tanvir@example.com', 'Instructor'),
-    ManagementUser('Rahim Uddin', 'rahim@example.com', 'Student'),
-    ManagementUser('Sharmin Akter', 'sharmin@example.com', 'Admin'),
-    ManagementUser(
-      'Old test account',
-      'test@example.com',
-      'Student',
-      active: false,
     ),
   ];
 }
