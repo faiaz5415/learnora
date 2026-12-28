@@ -4,7 +4,7 @@ Offline-first mobile education platform for Borno Code's Flutter developer task.
 
 ## Status
 
-Foundation: app constants/theme, ScreenUtil, GetIt, Dio response parsing, auth models/API/repository, AuthBloc and temporary role-gated screens. Protected requests now have an origin-restricted bearer interceptor, single-flight token rotation and session invalidation. The final Muse UI, persistent learning database, download engine and non-auth features are **not yet implemented**. No APK or test pass has been claimed.
+Implemented: shared design system, authentication UI and real login/session restoration, role-based navigation, student learning/catalog/course/lesson/download UI, student assessments and activity UI (practice quiz, assignments, notes, progress, discussion, wishlist, certificates and payment history), shared profile/settings screens, complete instructor UI (course workspace and authoring forms, curriculum drafts, learner roster, assessments, grading and media), and complete admin UI (documented dashboard metrics, searchable user/course directories, account management previews, course oversight and confirmation flows). Non-auth screens currently use explicitly marked sample data. Persistent learning storage, media playback, checkout, sync, and remaining role workflows will be implemented in later stages. UI reliability includes typed recovery states, cached-session verification feedback, draft exit protection and lazy role tabs. No release APK has been produced yet.
 
 ## Bootstrap on the developer's machine
 
@@ -23,15 +23,15 @@ Use the documented demo accounts at https://jobs-task-api.bornocode.com/docs for
 
 ## Architecture
 
-- `lib/constants/` — brand, theme, colors, text styles (maintain user's existing project conventions)
-- `lib/common_widgets/` — reusable components
-- `lib/helpers/` — GetIt DI, UI helpers, shared navigation utilities
-- `lib/networks/` — Endpoints, Dio, response parsing, error handling
-- `lib/features/<feature>/` — model, data/API, repository, bloc, presentation/widgets
-- `test/` — models, BLoC, services and widget tests
+- `lib/constants/` â€” brand, theme, colors, text styles (maintain user's existing project conventions)
+- `lib/common_widgets/` â€” reusable components
+- `lib/helpers/` â€” GetIt DI, UI helpers, shared navigation utilities
+- `lib/networks/` â€” Endpoints, Dio, response parsing, error handling
+- `lib/features/<feature>/` â€” model, data/API, repository, bloc, presentation/widgets
+- `test/` â€” models, BLoC, services and widget tests
 
 See [API mapping](docs/API_MAPPING.md) and [architecture roadmap](docs/ARCHITECTURE.md).
 
 ## Git workflow
 
-Keep `main` stable. Use short-lived feature branches (e.g. `feat/auth-session`, `feat/course-catalog`, `feat/offline-sync`). Commit small working changes; use conventional commit messages. Commit `pubspec.lock` for this application, but never access tokens, signing keystores, generated caches or APKs. Add CI for formatting, analysis and tests once the project builds. Publish the repo and share the release APK only after verification.
+Keep `main` stable. Use `feat/ui-implementation` for the UI phase and `feat/api-integration` for the subsequent API phase. Commit small working changes; use conventional commit messages. Commit `pubspec.lock` for this application, but never access tokens, signing keystores, generated caches or APKs. GitHub Actions runs formatting, analysis and tests on feature branch pushes and pull requests to main. Publish the repo and share the release APK only after verification.

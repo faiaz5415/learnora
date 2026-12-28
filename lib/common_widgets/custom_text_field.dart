@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../constants/text_font_style.dart';
 import '../helpers/ui_helpers.dart';
@@ -18,6 +19,7 @@ class CustomTextField extends StatelessWidget {
     this.onFieldSubmitted,
     this.autofillHints,
     this.focusNode,
+    this.inputFormatters,
     this.obscureText = false,
     this.enabled = true,
     this.maxLines = 1,
@@ -35,6 +37,7 @@ class CustomTextField extends StatelessWidget {
   final ValueChanged<String>? onFieldSubmitted;
   final Iterable<String>? autofillHints;
   final FocusNode? focusNode;
+  final List<TextInputFormatter>? inputFormatters;
   final bool obscureText;
   final bool enabled;
   final int maxLines;
@@ -59,6 +62,7 @@ class CustomTextField extends StatelessWidget {
           onChanged: onChanged,
           onFieldSubmitted: onFieldSubmitted,
           autofillHints: autofillHints,
+          inputFormatters: inputFormatters,
           decoration: InputDecoration(
             hintText: hint,
             prefixIcon: prefixIcon,

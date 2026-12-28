@@ -6,6 +6,10 @@ final class AuthStarted extends AuthEvent {
   const AuthStarted();
 }
 
+final class AuthRecheckRequested extends AuthEvent {
+  const AuthRecheckRequested();
+}
+
 final class AuthLoginRequested extends AuthEvent {
   const AuthLoginRequested({required this.email, required this.password});
   final String email, password;
