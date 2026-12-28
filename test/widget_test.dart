@@ -10,7 +10,7 @@ void main() {
     addTearDown(() async => locator.reset());
     await tester.pumpWidget(const LearnoraApp());
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to Learnora'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
   });
 }

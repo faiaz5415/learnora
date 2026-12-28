@@ -5,6 +5,7 @@ import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../model/auth_session.dart';
 import 'login_screen.dart';
+import 'splash_screen.dart';
 
 class RoleGate extends StatelessWidget {
   const RoleGate({super.key});
@@ -17,7 +18,7 @@ class RoleGate extends StatelessWidget {
       }
       if (state.status == AuthStatus.initial ||
           state.status == AuthStatus.restoring) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        return const SplashScreen();
       }
       return const LoginScreen();
     },

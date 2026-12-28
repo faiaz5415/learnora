@@ -56,7 +56,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         }
       case AuthLoginRequested():
         if (state.status == AuthStatus.authenticated) return;
-        emit(const AuthState(status: AuthStatus.loading));
+        final reauth = state.requiresReauthentication;
+        emit(
+          AuthState(
+            status: AuthStatus.loading,
+            requiresReauthentication: reauth,
+          ),
+        );
         try {
           final session = await _repository.login(event.email, event.password);
           emit(AuthState(status: AuthStatus.authenticated, user: session.user));
@@ -65,13 +71,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             AuthState(
               status: AuthStatus.unauthenticated,
               message: error.message,
+              requiresReauthentication: reauth,
             ),
           );
         } on Object {
           emit(
-            const AuthState(
+            AuthState(
               status: AuthStatus.unauthenticated,
               message: 'Unable to sign in. Please try again.',
+              requiresReauthentication: reauth,
             ),
           );
         }
@@ -92,7 +100,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       case AuthSessionInvalidated():
         if (_repository.currentSession != null) return;
         emit(
-          AuthState(status: AuthStatus.unauthenticated, message: event.message),
+          AuthState(
+            status: AuthStatus.unauthenticated,
+            message: event.message,
+            requiresReauthentication: true,
+          ),
         );
     }
   }
