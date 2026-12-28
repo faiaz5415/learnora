@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../common_widgets/app_card.dart';
+import '../../../common_widgets/custom_button.dart';
+import 'edit_profile_screen.dart';
 import '../../../common_widgets/status_banner.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/text_font_style.dart';
@@ -43,6 +45,14 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(user.email, style: TextFontStyle.bodyStrong),
             ],
+          ),
+        ),
+        const SizedBox(height: AppSizes.lg),
+        CustomButton(
+          title: 'Edit profile',
+          icon: Icons.edit_outlined,
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => EditProfileScreen(user: user)),
           ),
         ),
         const SizedBox(height: AppSizes.lg),

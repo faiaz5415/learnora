@@ -15,6 +15,9 @@ import '../../shared_account/presentation/notifications_screen.dart';
 import '../data/student_ui_samples.dart';
 import 'course_detail_screen.dart';
 import 'lesson_screen.dart';
+import 'assessments_screen.dart';
+import 'learning_progress_screen.dart';
+import 'widgets/student_action_tile.dart';
 import 'widgets/continue_learning_card.dart';
 import 'widgets/course_card.dart';
 
@@ -87,6 +90,24 @@ class StudentHomeScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: AppSizes.sectionGap),
+        StudentActionTile(
+          title: 'Assessments',
+          subtitle: 'Practice quizzes and assignments',
+          icon: Icons.quiz_outlined,
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => const AssessmentsScreen()),
+          ),
+        ),
+        const SizedBox(height: AppSizes.sm),
+        StudentActionTile(
+          title: 'Learning progress',
+          subtitle: 'See your course-wise completion',
+          icon: Icons.insights_outlined,
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => const LearningProgressScreen()),
+          ),
         ),
         const SizedBox(height: AppSizes.sectionGap),
         SectionHeader(

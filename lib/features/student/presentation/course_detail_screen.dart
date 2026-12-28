@@ -9,6 +9,11 @@ import '../../navigation/presentation/widgets/sample_data_label.dart';
 import '../data/student_ui_samples.dart';
 import '../model/learning_course.dart';
 import 'lesson_screen.dart';
+import 'assessments_screen.dart';
+import 'discussion_screen.dart';
+import 'notes_screen.dart';
+import 'certificates_screen.dart';
+import 'widgets/student_action_tile.dart';
 import 'checkout_screen.dart';
 import 'widgets/course_cover.dart';
 
@@ -153,6 +158,52 @@ class CourseDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: AppSizes.lg),
+            StudentActionTile(
+              title: 'Assessments',
+              subtitle: 'Quizzes and assignments',
+              icon: Icons.quiz_outlined,
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => AssessmentsScreen(course: course),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSizes.sm),
+            StudentActionTile(
+              title: 'Course discussion',
+              subtitle: 'Ask questions and learn together',
+              icon: Icons.forum_outlined,
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => DiscussionScreen(course: course),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSizes.sm),
+            StudentActionTile(
+              title: 'Course notes',
+              subtitle: 'Review your learning notes',
+              icon: Icons.note_alt_outlined,
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => NotesScreen(course: course.title),
+                ),
+              ),
+            ),
+            if (course.completed) ...[
+              const SizedBox(height: AppSizes.sm),
+              StudentActionTile(
+                title: 'Certificate',
+                subtitle: 'Preview course completion certificate',
+                icon: Icons.workspace_premium_outlined,
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => CertificatePreviewScreen(course: course),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: AppSizes.sectionGap),
           ],
           Text('About this course', style: TextFontStyle.sectionTitle),

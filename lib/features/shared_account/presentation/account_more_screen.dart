@@ -16,6 +16,7 @@ import '../../navigation/presentation/widgets/workspace_page.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
 import 'help_screen.dart';
+import 'settings_screen.dart';
 
 class AccountAction {
   const AccountAction({
@@ -111,6 +112,14 @@ class AccountMoreScreen extends StatelessWidget {
             MaterialPageRoute(
               builder: (_) => NotificationsScreen(role: user.role),
             ),
+          ),
+        ),
+        AccountAction(
+          title: 'Settings',
+          subtitle: 'Preferences and account security',
+          icon: Icons.settings_outlined,
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => SettingsScreen(user: user)),
           ),
         ),
         AccountAction(

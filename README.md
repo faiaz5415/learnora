@@ -4,7 +4,7 @@ Offline-first mobile education platform for Borno Code's Flutter developer task.
 
 ## Status
 
-Implemented: shared design system, authentication UI and real login/session restoration, role-based navigation, student learning/catalog/course/lesson/download UI, and initial instructor/admin dashboards and lists. Non-auth screens currently use explicitly marked sample data. Persistent learning storage, media playback, checkout, sync, and remaining role workflows will be implemented in later stages. No release APK has been produced yet.
+Implemented: shared design system, authentication UI and real login/session restoration, role-based navigation, student learning/catalog/course/lesson/download UI, student assessments and activity UI (practice quiz, assignments, notes, progress, discussion, wishlist, certificates and payment history), shared profile/settings screens, and initial instructor/admin dashboards and lists. Non-auth screens currently use explicitly marked sample data. Persistent learning storage, media playback, checkout, sync, and remaining role workflows will be implemented in later stages. No release APK has been produced yet.
 
 ## Bootstrap on the developer's machine
 
@@ -23,12 +23,12 @@ Use the documented demo accounts at https://jobs-task-api.bornocode.com/docs for
 
 ## Architecture
 
-- `lib/constants/` — brand, theme, colors, text styles (maintain user's existing project conventions)
-- `lib/common_widgets/` — reusable components
-- `lib/helpers/` — GetIt DI, UI helpers, shared navigation utilities
-- `lib/networks/` — Endpoints, Dio, response parsing, error handling
-- `lib/features/<feature>/` — model, data/API, repository, bloc, presentation/widgets
-- `test/` — models, BLoC, services and widget tests
+- `lib/constants/` â€” brand, theme, colors, text styles (maintain user's existing project conventions)
+- `lib/common_widgets/` â€” reusable components
+- `lib/helpers/` â€” GetIt DI, UI helpers, shared navigation utilities
+- `lib/networks/` â€” Endpoints, Dio, response parsing, error handling
+- `lib/features/<feature>/` â€” model, data/API, repository, bloc, presentation/widgets
+- `test/` â€” models, BLoC, services and widget tests
 
 See [API mapping](docs/API_MAPPING.md) and [architecture roadmap](docs/ARCHITECTURE.md).
 

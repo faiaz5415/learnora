@@ -9,6 +9,11 @@ import '../../navigation/presentation/widgets/sample_data_label.dart';
 import '../data/student_ui_samples.dart';
 import '../model/learning_course.dart';
 import 'widgets/course_cover.dart';
+import 'notes_screen.dart';
+import 'fullscreen_player_screen.dart';
+import 'discussion_screen.dart';
+import 'assessments_screen.dart';
+import 'widgets/student_action_tile.dart';
 
 class LessonScreen extends StatelessWidget {
   const LessonScreen({super.key, required this.course, required this.lesson});
@@ -132,6 +137,23 @@ class LessonScreen extends StatelessWidget {
                 ],
               ),
             ),
+          if (lesson.kind == LessonKind.video) ...[
+            const SizedBox(height: AppSizes.sm),
+            CustomButton(
+              title: 'Fullscreen preview',
+              variant: CustomButtonVariant.secondary,
+              icon: Icons.fullscreen,
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => FullscreenPlayerScreen(
+                    course: course,
+                    lesson: lesson,
+                    resumed: resumed,
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: AppSizes.lg),
           Text(lesson.title, style: TextFontStyle.headline),
           const SizedBox(height: AppSizes.sm),
@@ -160,6 +182,60 @@ class LessonScreen extends StatelessWidget {
               ),
             ],
           ),
+          if (course.enrolled) ...[
+            const SizedBox(height: AppSizes.lg),
+            StudentActionTile(
+              title: 'Lesson notes',
+              subtitle: resumed
+                  ? 'Add a note at 12:40'
+                  : 'Take a note while learning',
+              icon: Icons.note_alt_outlined,
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => NotesScreen(
+                    course: course.title,
+                    lesson: lesson.title,
+                    timestamp: resumed ? '12:40' : null,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSizes.sm),
+            StudentActionTile(
+              title: 'Course discussion',
+              subtitle: 'Ask a question about the lesson',
+              icon: Icons.forum_outlined,
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => DiscussionScreen(course: course),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSizes.sm),
+            StudentActionTile(
+              title: 'Assessments',
+              subtitle: 'Practise what you have learned',
+              icon: Icons.quiz_outlined,
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => AssessmentsScreen(course: course),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSizes.sm),
+            const CustomButton(
+              title: 'Mark as completed',
+              icon: Icons.check_circle_outline,
+              onPressed: null,
+            ),
+            const SizedBox(height: AppSizes.sm),
+            const CustomButton(
+              title: 'Download lesson',
+              variant: CustomButtonVariant.secondary,
+              icon: Icons.download_outlined,
+              onPressed: null,
+            ),
+          ],
           const SizedBox(height: AppSizes.lg),
           const StatusBanner(
             title: 'Sample lesson',
