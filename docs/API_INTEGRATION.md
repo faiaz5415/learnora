@@ -59,3 +59,40 @@ All use the existing authenticated Dio client, session-bound requests and centra
 ### Device names and profile refinement
 
 Login and registration pass the manufacturer/model fields obtained from the native platform as a readable deviceName (Android Build.MANUFACTURER/Build.MODEL, iOS UIDevice.model). No serial number, persistent hardware ID or personal device name is collected. Detection failure uses the platform label. Android may report a manufacturer's model number instead of its retail name; iOS generally reports iPhone or iPad. Previously registered sessions retain the original backend label; sign out and back in to create a newly named session. The session list shows actual server-provided labels, date/time and the current-device marker. The profile screen fetches on entry and automatically reflects a successful PATCH using AuthBloc; the toolbar refresh action is removed. Swagger GET/PATCH /me has no avatar field or avatar-linking endpoint; profile photo upload is intentionally not exposed.
+
+## Slice 3 - student course catalog and enrollment
+
+| Endpoint | Integration |
+| --- | --- |
+| GET /courses | Published catalog, server-side search, category, level and sort; page metadata and load more |
+| GET /courses/{id} | Actual course detail and enrollment state |
+| GET /courses/{id}/lessons | Ordered curriculum, duration, preview and lock status |
+| GET /me/courses | Enrolled courses and server completion percent |
+| POST /courses/{id}/enroll | Free enrollment only, validates confirmation, refreshes course feeds |
+| DELETE /courses/{id}/enroll | Confirmation dialog; updates feeds after server success |
+
+The catalog and enrolled feeds retain already-loaded results during refresh failures within the current session. Search is debounced and late responses cannot override newer filters. Category options come from loaded course pages (no standalone category-list endpoint). Persistent offline caching, playback, lesson-level progress, paid checkout, bookmarks and other sample screens are not integrated by this slice. Course feedback uses the centralized API message policy; no fabricated playback or paid enrollment is exposed in the live detail screen. Contract tests use a fake HTTP adapter; verify live enrollment and leave on a disposable test account.
+
+
+## Slice 4 - lesson playback, progress and offline checkpoints
+
+| Endpoint | Integration |
+| --- | --- |
+| GET /lessons/{id} | Real article content and access checks; cached reading for enrolled learners |
+| GET /courses/{id}/progress | Dedicated progress screen, server-confirmed lesson completion and continue-learning position |
+| GET /lessons/{id}/playback | Signed URL, expiry, optional HLS and resume position |
+| GET /media/{id}/stream | Signed stream via native video/audio player or bounded PDF viewer; no bearer token in media requests |
+| PUT /lessons/{id}/progress | Timed checkpoints (12 seconds), pause, seek, exit, completion |
+| POST /sync/push | Durable session-bound progress mutations after transient failure; retry on app resume and periodic reconnect checks; conflict/rejection notice |
+
+Video and audio use native Flutter player plugins; PDF uses pdfx (30 MiB maximum). An expiring URL is renewed before opening, and a failed playback is retried once with a renewed URL before showing a manual retry. Video and audio have an explicit offline download action (see the offline media section below). Small enrolled articles are retained for up to 24 hours in session-scoped secure storage; saved copies are available under Downloads and deleted on logout. A server denial never uses the cache. Local pending progress is not counted as server-confirmed completion. Pending checkpoints are cleared on logout to prevent cross-account data access.
+
+Verification: run flutter pub get, flutter analyze, flutter test, then stop and restart the app (native plugins require a full rebuild). Use an enrolled test account to play each available media type, pause and reopen, test offline checkpoint/reconnect, read a cached article, and compare the progress screen with course details. Signed URL expiry and the sync mutation completion field require live verification against the backend. Cross-device sync pull and background media playback are not implemented in this slice.
+
+
+### Slice 4 - offline video and audio
+
+- Download flow: verify current enrolled course and unlocked lesson, then GET /lessons/{id}/playback for a fresh signed URL and GET the original /media/{id}/stream. Do not fetch HLS segments or attach the bearer token to media URLs. A 401 on the signed stream obtains a new URL and retries once. HTTP 200, supported MIME and matching metadata/response/file lengths (when known) are required before indexing the file. 403/404/402 or explicit enrollment denial removes revoked local copies; network failures leave existing authorized copies accessible only within the lease.
+- Stream chunks into a temporary private app-cache file, cap each media at 250 MiB and total media at 512 MiB, and rename atomically plus write the metadata index only on completion. Neither signed URLs nor credentials are persisted. One foreground transfer at a time, shared BLoC state, progress/cancel/retry and remove controls; incomplete files are discarded rather than treated as downloads. Retry starts over; no byte-range continuation or OS background transfer service. The OS may reclaim cache files, which are then treated as unavailable.
+- Downloads tab lists real saved media and articles, file sizes and storage usage. Reopening an authorized file uses native file playback (video_player file controller or just_audio setFilePath). For an offline launch the app uses the signed-in session's cached lesson and local checkpoint, not a stale signed URL. Cached access expires 24 hours from download; the player blocks expired access; a fresh online download is required after expiry. When online, verify current lesson/media ID, enrollment and playback authorization before using the cached file. Logout, session replacement, course leave and authoritative denial revoke access; old private files are cleaned up on session end or next student startup. This is a local entitlement policy, not DRM or encryption.
+- Tests: fake media adapter checks complete file write and restart, audio extension, signed URL retry, cancellation, size mismatch, non-enrolled denial, changed media ID, expired cache, session isolation, removal and offline resume. Device validation: download actual video/audio, disconnect network, reopen Downloads, play/seek, close/reopen and confirm checkpoint, reconnect and confirm sync; cancel a slow download and retry; remove a downloaded item and sign out to confirm the previous session's files are no longer available.

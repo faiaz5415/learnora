@@ -25,7 +25,11 @@ class ContinueLearningCard extends StatelessWidget {
       children: [
         Stack(
           children: [
-            CourseCover(subject: course.cover, aspectRatio: 2.1),
+            CourseCover(
+              subject: course.cover,
+              thumbnailUrl: course.thumbnailUrl,
+              aspectRatio: 2.1,
+            ),
             PositionedDirectional(
               top: 10,
               start: 10,
@@ -67,7 +71,7 @@ class ContinueLearningCard extends StatelessWidget {
         ),
         const SizedBox(height: AppSizes.md),
         CustomButton(
-          title: 'Resume lesson',
+          title: course.isRemote ? 'Open course' : 'Resume lesson',
           icon: Icons.play_arrow_rounded,
           onPressed: onResume,
         ),

@@ -21,7 +21,11 @@ class CourseCard extends StatelessWidget {
       children: [
         SizedBox(
           width: 86,
-          child: CourseCover(subject: course.cover, aspectRatio: 1.05),
+          child: CourseCover(
+            subject: course.cover,
+            thumbnailUrl: course.thumbnailUrl,
+            aspectRatio: 1.05,
+          ),
         ),
         const SizedBox(width: AppSizes.md),
         Expanded(
@@ -35,7 +39,7 @@ class CourseCard extends StatelessWidget {
                 style: TextFontStyle.caption,
               ),
               const SizedBox(height: AppSizes.sm),
-              if (course.enrolled) ...[
+              if (course.enrolled && course.hasProgress) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: LinearProgressIndicator(
@@ -55,7 +59,9 @@ class CourseCard extends StatelessWidget {
                         : AppColors.textSecondary,
                   ),
                 ),
-              ] else
+              ] else if (course.enrolled)
+                Text('Enrolled', style: TextFontStyle.caption)
+              else
                 Wrap(
                   spacing: AppSizes.md,
                   runSpacing: AppSizes.xs,

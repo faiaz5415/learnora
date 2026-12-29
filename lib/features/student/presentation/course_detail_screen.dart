@@ -8,6 +8,9 @@ import '../../../constants/text_font_style.dart';
 import '../../navigation/presentation/widgets/sample_data_label.dart';
 import '../data/student_ui_samples.dart';
 import '../model/learning_course.dart';
+import '../repository/course_repository.dart';
+import '../../../helpers/di.dart';
+import 'live_course_detail_screen.dart';
 import 'lesson_screen.dart';
 import 'assessments_screen.dart';
 import 'discussion_screen.dart';
@@ -18,8 +21,15 @@ import 'checkout_screen.dart';
 import 'widgets/course_cover.dart';
 
 class CourseDetailScreen extends StatelessWidget {
-  const CourseDetailScreen({super.key, required this.course});
+  const CourseDetailScreen({
+    super.key,
+    required this.course,
+    this.repository,
+    this.onEnrollmentChanged,
+  });
   final LearningCourse course;
+  final CourseRepository? repository;
+  final VoidCallback? onEnrollmentChanged;
 
   void _open(BuildContext context, LearningLesson lesson) =>
       Navigator.of(context).push<void>(
@@ -30,6 +40,13 @@ class CourseDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (course.isRemote) {
+      return LiveCourseDetailScreen(
+        course: course,
+        repository: repository ?? locator<CourseRepository>(),
+        onEnrollmentChanged: onEnrollmentChanged,
+      );
+    }
     final lessons = StudentUiSamples.lessonsFor(course);
     final resume = lessons.firstWhere(
       (lesson) => !lesson.complete,

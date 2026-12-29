@@ -7,6 +7,9 @@ import 'package:learnora/features/navigation/bloc/role_navigation_cubit.dart';
 import 'package:learnora/features/navigation/model/role_destination.dart';
 import 'package:learnora/features/navigation/presentation/widgets/role_bottom_navigation_bar.dart';
 import 'package:learnora/features/student/bloc/catalog_cubit.dart';
+import 'package:learnora/features/student/data/student_ui_samples.dart';
+import 'package:learnora/features/student/model/course_page.dart';
+import 'package:learnora/features/student/repository/course_repository.dart';
 import 'package:learnora/features/student/presentation/student_shell.dart';
 
 void main() {
@@ -33,13 +36,16 @@ void main() {
   });
 
   test('catalog filters sample courses by search and level', () async {
-    final cubit = CatalogCubit();
+    final cubit = CatalogCubit(_FakeCourseRepository());
     addTearDown(cubit.close);
     cubit.search('Flutter');
+    await cubit.refresh();
     expect(cubit.state.courses.single.title, 'Flutter Foundations');
     cubit.level('Advanced');
+    await cubit.refresh();
     expect(cubit.state.courses, isEmpty);
     cubit.resetFilters();
+    await cubit.refresh();
     expect(cubit.state.courses.single.title, 'Flutter Foundations');
   });
 
@@ -63,7 +69,7 @@ void main() {
         minTextAdapt: true,
         builder: (_, _) => MaterialApp(
           theme: CustomTheme.light,
-          home: const StudentShell(user: user),
+          home: StudentShell(user: user, repository: _FakeCourseRepository()),
         ),
       ),
     );
@@ -75,6 +81,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Explore courses'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'no matching course');
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text('No courses match'), findsOneWidget);
     await tester.tap(tab('Home'));
@@ -84,4 +91,45 @@ void main() {
     expect(find.text('No courses match'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+class _FakeCourseRepository implements CourseRepository {
+  @override
+  Future<CoursePage> catalog({
+    int page = 1,
+    int limit = 20,
+    String query = '',
+    String category = '',
+    String level = '',
+    String sort = 'popular',
+  }) async {
+    final courses = StudentUiSamples.courses
+        .where(
+          (course) =>
+              course.title.toLowerCase().contains(query.toLowerCase()) &&
+              (level.isEmpty || course.level.toLowerCase() == level),
+        )
+        .toList();
+    return CoursePage(
+      courses: courses,
+      page: page,
+      total: courses.length,
+      hasNext: false,
+    );
+  }
+
+  @override
+  Future<CoursePage> enrolled({
+    int page = 1,
+    int limit = 20,
+    String query = '',
+  }) async => CoursePage(
+    courses: StudentUiSamples.enrolled,
+    page: page,
+    total: StudentUiSamples.enrolled.length,
+    hasNext: false,
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

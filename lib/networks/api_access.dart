@@ -11,6 +11,7 @@ class ApiAccess {
     required String method,
     required String path,
     required T Function(Object? data) decode,
+    T Function(Object? data, Object? meta)? decodeWithMeta,
     Object? body,
     Map<String, dynamic>? query,
     Options? options,
@@ -27,7 +28,9 @@ class ApiAccess {
       if (response.statusCode == 204) return decode(null);
       final envelope = response.data;
       if (envelope is Map && envelope['success'] == true) {
-        return decode(envelope['data']);
+        return decodeWithMeta == null
+            ? decode(envelope['data'])
+            : decodeWithMeta(envelope['data'], envelope['meta']);
       }
       final failure = ApiException.fromResponse(response);
       if (failure != null) throw failure;

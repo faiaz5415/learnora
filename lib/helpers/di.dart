@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
@@ -7,6 +9,9 @@ import '../features/auth/data/session_store.dart';
 import '../features/auth/repository/auth_repository.dart';
 import '../features/shared_account/repository/profile_repository.dart';
 import '../features/shared_account/repository/session_management_repository.dart';
+import '../features/student/repository/course_repository.dart';
+import '../features/student/repository/learning_local_repository.dart';
+import '../features/student/repository/media_download_repository.dart';
 import '../networks/api_access.dart';
 import '../networks/dio/auth_interceptor.dart';
 import '../networks/dio/dio.dart';
@@ -16,7 +21,20 @@ final locator = GetIt.instance;
 void setupLocator() {
   locator
     ..registerLazySingleton(() => const FlutterSecureStorage())
-    ..registerLazySingleton(() => SessionStore(locator()))
+    ..registerLazySingleton(
+      () => SessionStore(
+        locator(),
+        onSessionEnded: (sessionId) {
+          // Do not await a network worker while SessionStore's writer is held.
+          // Its session guard revokes access immediately; cleanup then cancels and removes files.
+          unawaited(
+            locator<MediaDownloadRepository>()
+                .purgeSession(sessionId)
+                .catchError((Object _) {}),
+          );
+        },
+      ),
+    )
     // Dedicated non-intercepted client avoids recursive refresh.
     ..registerLazySingleton(
       () => ApiAccess(DioClient.create()),
@@ -35,5 +53,8 @@ void setupLocator() {
     ..registerLazySingleton(
       () => SessionManagementRepository(locator(), locator()),
     )
+    ..registerLazySingleton(() => CourseRepository(locator()))
+    ..registerLazySingleton(() => LearningLocalRepository(locator(), locator()))
+    ..registerLazySingleton(() => MediaDownloadRepository(locator(), locator()))
     ..registerFactory(() => AuthBloc(locator()));
 }

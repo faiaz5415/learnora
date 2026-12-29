@@ -52,6 +52,8 @@ final class ApiLogInterceptor extends Interceptor {
     'lessoncount',
     'completedlessons',
     'position',
+    'positionseconds',
+    'totallessons',
     'durationseconds',
     'resumeatseconds',
     'progress',
