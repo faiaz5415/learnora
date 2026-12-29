@@ -1,0 +1,41 @@
+import '../../../networks/api_access.dart';
+import '../../../networks/endpoints.dart';
+import '../model/app_notification.dart';
+
+class NotificationRepository {
+  NotificationRepository(this._api);
+  final ApiAccess _api;
+  Future<NotificationPage> list({int page = 1, bool unreadOnly = false}) =>
+      _api.request(
+        method: 'GET',
+        path: Endpoints.notifications,
+        query: {'page': page, 'limit': 20, if (unreadOnly) 'unread': true},
+        decode: (_) =>
+            throw const FormatException('Missing notification pagination'),
+        decodeWithMeta: (data, meta) => NotificationPage(
+          (data as List)
+              .map(
+                (item) => AppNotification.fromJson(
+                  Map<String, dynamic>.from(item as Map),
+                ),
+              )
+              .toList(),
+          (meta as Map)['hasNext'] as bool,
+        ),
+      );
+  Future<int> unreadCount() => _api.request(
+    method: 'GET',
+    path: Endpoints.unreadCount,
+    decode: (data) => (data as Map)['count'] as int,
+  );
+  Future<void> markRead(String id) => _api.request<void>(
+    method: 'POST',
+    path: Endpoints.readNotification(id),
+    decode: (_) {},
+  );
+  Future<void> markAllRead() => _api.request<void>(
+    method: 'POST',
+    path: Endpoints.readAllNotifications,
+    decode: (_) {},
+  );
+}

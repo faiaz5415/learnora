@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../common_widgets/state_view.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/text_font_style.dart';
 import '../../navigation/bloc/role_navigation_cubit.dart';
 import '../../navigation/model/role_destination.dart';
-import '../../navigation/presentation/widgets/sample_data_label.dart';
+
 import '../../navigation/presentation/widgets/workspace_header.dart';
 import '../../navigation/presentation/widgets/workspace_page.dart';
 import '../bloc/learning_filter_cubit.dart';
-import '../data/student_ui_samples.dart';
-import 'course_detail_screen.dart';
-import 'widgets/course_card.dart';
+import '../bloc/catalog_cubit.dart';
+import 'widgets/course_feed_content.dart';
+import 'learning_progress_screen.dart';
+import 'widgets/student_action_tile.dart';
+
 import 'widgets/filter_chips.dart';
 
 class MyLearningScreen extends StatelessWidget {
@@ -24,7 +25,8 @@ class MyLearningScreen extends StatelessWidget {
     child: BlocBuilder<LearningFilterCubit, LearningFilter>(
       builder: (context, filter) {
         const labels = ['All', 'In progress', 'Completed'];
-        final courses = StudentUiSamples.enrolled
+        final state = context.watch<MyCoursesCubit>().state;
+        final courses = state.courses
             .where(
               (course) => switch (filter) {
                 LearningFilter.all => true,
@@ -34,6 +36,7 @@ class MyLearningScreen extends StatelessWidget {
             )
             .toList();
         return WorkspacePage(
+          onRefresh: context.read<MyCoursesCubit>().refresh,
           children: [
             const WorkspaceHeader(title: 'My Learning'),
             const SizedBox(height: AppSizes.sm),
@@ -42,7 +45,12 @@ class MyLearningScreen extends StatelessWidget {
               style: TextFontStyle.caption,
             ),
             const SizedBox(height: AppSizes.md),
-            const SampleDataLabel(),
+            StudentActionTile(
+              title: 'Learning progress',
+              subtitle: 'View your course and lesson completion',
+              icon: Icons.insights_outlined,
+              onTap: () => openLearningProgress(context),
+            ),
             const SizedBox(height: AppSizes.md),
             FilterChips(
               items: labels,
@@ -52,28 +60,17 @@ class MyLearningScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSizes.lg),
-            if (courses.isEmpty)
-              StateView(
-                title: 'No courses here yet',
-                message: 'Your enrolled courses will appear here.',
-                icon: Icons.menu_book_outlined,
-                actionLabel: 'Explore courses',
-                onAction: () => context.read<RoleNavigationCubit>().open(
-                  RoleDestination.explore,
-                ),
-              )
-            else
-              for (final course in courses) ...[
-                CourseCard(
-                  course: course,
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => CourseDetailScreen(course: course),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSizes.md),
-              ],
+            CourseFeedContent(
+              state: state,
+              courses: courses,
+              emptyTitle: 'No courses here yet',
+              emptyMessage: 'Your enrolled courses will appear here.',
+              onEmpty: () => context.read<RoleNavigationCubit>().open(
+                RoleDestination.explore,
+              ),
+              onRetry: context.read<MyCoursesCubit>().refresh,
+              onLoadMore: context.read<MyCoursesCubit>().loadMore,
+            ),
           ],
         );
       },

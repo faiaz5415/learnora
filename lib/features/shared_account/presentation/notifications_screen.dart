@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../common_widgets/app_card.dart';
+import '../../../helpers/di.dart';
+import '../repository/notification_repository.dart';
+import 'live_notifications_screen.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/text_font_style.dart';
@@ -102,81 +105,88 @@ class NotificationsScreen extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => _ReadNotificationsCubit(),
-    child: BlocBuilder<_ReadNotificationsCubit, Set<int>>(
-      builder: (context, read) => Scaffold(
-        appBar: AppBar(
-          title: const Text('Notifications'),
-          actions: [
-            TextButton(
-              onPressed: read.length == _notifications.length
-                  ? null
-                  : () => context.read<_ReadNotificationsCubit>().readAll(
-                      _notifications.length,
-                    ),
-              child: const Text('Mark all read'),
-            ),
-          ],
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(AppSizes.screenPadding),
-          children: [
-            const SampleDataLabel(),
-            const SizedBox(height: AppSizes.md),
-            Text(
-              '${_notifications.length - read.length} unread',
-              style: TextFontStyle.caption,
-            ),
-            const SizedBox(height: AppSizes.md),
-            for (var i = 0; i < _notifications.length; i++) ...[
-              AppCard(
-                onTap: () => context.read<_ReadNotificationsCubit>().read(i),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: read.contains(i)
-                          ? AppColors.background
-                          : RoleNavigationConfig.softAccent(role),
-                      child: Icon(
-                        _notifications[i].$4,
-                        color: RoleNavigationConfig.accent(role),
-                      ),
-                    ),
-                    const SizedBox(width: AppSizes.md),
-                    Expanded(
-                      child: Column(
+  Widget build(BuildContext context) =>
+      locator.isRegistered<NotificationRepository>()
+      ? LiveNotificationsScreen(role: role)
+      : BlocProvider(
+          create: (_) => _ReadNotificationsCubit(),
+          child: BlocBuilder<_ReadNotificationsCubit, Set<int>>(
+            builder: (context, read) => Scaffold(
+              appBar: AppBar(
+                title: const Text('Notifications'),
+                actions: [
+                  TextButton(
+                    onPressed: read.length == _notifications.length
+                        ? null
+                        : () => context.read<_ReadNotificationsCubit>().readAll(
+                            _notifications.length,
+                          ),
+                    child: const Text('Mark all read'),
+                  ),
+                ],
+              ),
+              body: ListView(
+                padding: const EdgeInsets.all(AppSizes.screenPadding),
+                children: [
+                  const SampleDataLabel(),
+                  const SizedBox(height: AppSizes.md),
+                  Text(
+                    '${_notifications.length - read.length} unread',
+                    style: TextFontStyle.caption,
+                  ),
+                  const SizedBox(height: AppSizes.md),
+                  for (var i = 0; i < _notifications.length; i++) ...[
+                    AppCard(
+                      onTap: () =>
+                          context.read<_ReadNotificationsCubit>().read(i),
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            _notifications[i].$1,
-                            style: TextFontStyle.cardTitle,
+                          CircleAvatar(
+                            backgroundColor: read.contains(i)
+                                ? AppColors.background
+                                : RoleNavigationConfig.softAccent(role),
+                            child: Icon(
+                              _notifications[i].$4,
+                              color: RoleNavigationConfig.accent(role),
+                            ),
                           ),
-                          const SizedBox(height: AppSizes.xs),
-                          Text(_notifications[i].$2, style: TextFontStyle.body),
-                          const SizedBox(height: AppSizes.xs),
-                          Text(
-                            _notifications[i].$3,
-                            style: TextFontStyle.caption,
+                          const SizedBox(width: AppSizes.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _notifications[i].$1,
+                                  style: TextFontStyle.cardTitle,
+                                ),
+                                const SizedBox(height: AppSizes.xs),
+                                Text(
+                                  _notifications[i].$2,
+                                  style: TextFontStyle.body,
+                                ),
+                                const SizedBox(height: AppSizes.xs),
+                                Text(
+                                  _notifications[i].$3,
+                                  style: TextFontStyle.caption,
+                                ),
+                              ],
+                            ),
                           ),
+                          if (!read.contains(i))
+                            Icon(
+                              Icons.circle,
+                              size: 9,
+                              color: RoleNavigationConfig.accent(role),
+                            ),
                         ],
                       ),
                     ),
-                    if (!read.contains(i))
-                      Icon(
-                        Icons.circle,
-                        size: 9,
-                        color: RoleNavigationConfig.accent(role),
-                      ),
+                    const SizedBox(height: AppSizes.md),
                   ],
-                ),
+                ],
               ),
-              const SizedBox(height: AppSizes.md),
-            ],
-          ],
-        ),
-      ),
-    ),
-  );
+            ),
+          ),
+        );
 }

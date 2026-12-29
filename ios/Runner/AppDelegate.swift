@@ -12,5 +12,20 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    // UIDevice.model is intentionally used instead of the owner's device name.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LearnoraDeviceInfo") {
+      let channel = FlutterMethodChannel(
+        name: "learnora/device_info",
+        binaryMessenger: registrar.messenger()
+      )
+      channel.setMethodCallHandler { call, result in
+        if call.method == "getDeviceModel" {
+          result(["manufacturer": "Apple", "model": UIDevice.current.model])
+        } else {
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
   }
 }

@@ -23,13 +23,19 @@ class AuthFailureBanner extends StatelessWidget {
       ),
       AuthFailureKind.rateLimited => (
         'Too many attempts',
-        'Wait before trying again. Do not repeatedly submit your credentials.',
+        message,
         StatusTone.warning,
         Icons.schedule,
       ),
+      AuthFailureKind.featureUnavailable => (
+        'Service unavailable',
+        message,
+        StatusTone.warning,
+        Icons.info_outline,
+      ),
       AuthFailureKind.server => (
         'Service temporarily unavailable',
-        'Try again in a moment.',
+        message,
         StatusTone.error,
         Icons.error_outline,
       ),

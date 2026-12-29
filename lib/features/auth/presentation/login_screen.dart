@@ -21,26 +21,33 @@ import 'widgets/auth_validators.dart';
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
+  Future<void> _openForm(BuildContext context, Widget child) async {
+    final bloc = context.read<AuthBloc>();
+    FocusScope.of(context).unfocus();
+    bloc.add(const AuthFormFeedbackCleared());
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => child));
+    if (!bloc.isClosed) bloc.add(const AuthFormFeedbackCleared());
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AuthBloc>().state;
+    final showFeedback = state.form != AuthForm.registration;
     return LoginView(
       isLoading: state.status == AuthStatus.loading,
       sessionExpired: state.requiresReauthentication,
-      message: state.message,
-      failure: state.failure,
+      message: showFeedback ? state.message : null,
+      failure: showFeedback ? state.failure : null,
       onSubmit: (email, password) {
         if (context.read<AuthBloc>().state.status == AuthStatus.loading) return;
         context.read<AuthBloc>().add(
           AuthLoginRequested(email: email, password: password),
         );
       },
-      onRegister: () => Navigator.of(context).push<void>(
-        MaterialPageRoute(builder: (_) => const RegistrationScreen()),
-      ),
-      onForgotPassword: () => Navigator.of(context).push<void>(
-        MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
-      ),
+      onRegister: () => _openForm(context, const RegistrationScreen()),
+      onForgotPassword: () => _openForm(context, const ForgotPasswordScreen()),
     );
   }
 }

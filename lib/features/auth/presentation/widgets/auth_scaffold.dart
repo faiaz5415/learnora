@@ -14,7 +14,7 @@ class AuthScaffold extends StatelessWidget {
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
           padding: const EdgeInsets.fromLTRB(
             AppSizes.screenPadding,
             AppSizes.xxl,

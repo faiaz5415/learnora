@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../helpers/di.dart';
+import '../../../shared_account/bloc/notification_badge_cubit.dart';
 
 import '../../../../common_widgets/app_svg.dart';
 import '../../../../constants/app_assets.dart';
@@ -57,11 +60,7 @@ class WorkspaceHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
             ),
             alignment: Alignment.center,
-            child: AppSvg(
-              asset: AppAssets.icon('bell'),
-              size: 22,
-              color: AppColors.textPrimary,
-            ),
+            child: const _NotificationIcon(),
           ),
         ),
     ],
@@ -96,6 +95,27 @@ class UserAvatar extends StatelessWidget {
         style: TextFontStyle.cardTitle.copyWith(
           color: RoleNavigationConfig.accent(user.role),
         ),
+      ),
+    );
+  }
+}
+
+class _NotificationIcon extends StatelessWidget {
+  const _NotificationIcon();
+  @override
+  Widget build(BuildContext context) {
+    final icon = AppSvg(
+      asset: AppAssets.icon('bell'),
+      size: 22,
+      color: AppColors.textPrimary,
+    );
+    if (!locator.isRegistered<NotificationBadgeCubit>()) return icon;
+    return BlocBuilder<NotificationBadgeCubit, int?>(
+      bloc: locator<NotificationBadgeCubit>(),
+      builder: (context, count) => Badge.count(
+        count: count ?? 0,
+        isLabelVisible: (count ?? 0) > 0,
+        child: icon,
       ),
     );
   }

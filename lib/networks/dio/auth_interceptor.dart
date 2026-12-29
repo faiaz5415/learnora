@@ -14,7 +14,7 @@ class AuthInterceptor extends Interceptor {
   final SessionStore _store;
   final AuthRepository _repository;
 
-  static const _sessionKey = 'learnora.sessionId';
+  static const sessionKey = 'learnora.sessionId';
   static const _retriedKey = 'learnora.authRetried';
 
   bool _trusted(RequestOptions options) {
@@ -43,8 +43,8 @@ class AuthInterceptor extends Interceptor {
     }
     final session = _store.current;
     if (session == null ||
-        (options.extra[_sessionKey] != null &&
-            options.extra[_sessionKey] != session.sessionId)) {
+        (options.extra[sessionKey] != null &&
+            options.extra[sessionKey] != session.sessionId)) {
       handler.reject(
         DioException(
           requestOptions: options,
@@ -58,7 +58,7 @@ class AuthInterceptor extends Interceptor {
     }
     options.followRedirects = false;
     options.headers['Authorization'] = 'Bearer ${session.accessToken}';
-    options.extra[_sessionKey] = session.sessionId;
+    options.extra[sessionKey] = session.sessionId;
     handler.next(options);
   }
 
@@ -68,7 +68,7 @@ class AuthInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final request = err.requestOptions;
-    final sessionId = request.extra[_sessionKey];
+    final sessionId = request.extra[sessionKey];
     final failure = ApiException.fromDio(err);
     final current = _store.current;
     if (!_trusted(request) ||

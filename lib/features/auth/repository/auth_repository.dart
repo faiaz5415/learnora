@@ -1,3 +1,4 @@
+import '../../../helpers/device_name_service.dart';
 import '../../../networks/exception_handler/api_exception.dart';
 import '../data/auth_api.dart';
 import '../data/session_store.dart';
@@ -5,12 +6,17 @@ import '../model/auth_session.dart';
 import '../model/session_verification.dart';
 
 class AuthRepository {
-  AuthRepository(this._api, this._store);
+  AuthRepository(
+    this._api,
+    this._store, {
+    DeviceNameService deviceNameService = const DeviceNameService(),
+  }) : _deviceNameService = deviceNameService;
   final AuthApi _api;
   final SessionStore _store;
+  final DeviceNameService _deviceNameService;
   Future<AuthSession>? _refreshInFlight;
 
-  Stream<String> get invalidations => _store.invalidations;
+  Stream<SessionInvalidation> get invalidations => _store.invalidations;
   AuthSession? get currentSession => _store.current;
 
   static const sessionInvalidCodes = {
@@ -81,7 +87,7 @@ class AuthRepository {
     final session = await _api.login(
       email: email,
       password: password,
-      deviceName: 'Learnora mobile',
+      deviceName: await _deviceNameService.getName(),
     );
     if (!session.user.isActive) {
       throw const ApiException(
@@ -92,6 +98,32 @@ class AuthRepository {
     await _store.save(session);
     return session;
   }
+
+  Future<AuthSession> register(
+    String name,
+    String email,
+    String password,
+  ) async {
+    final session = await _api.register(
+      name: name,
+      email: email,
+      password: password,
+      deviceName: await _deviceNameService.getName(),
+    );
+    if (!session.user.isActive || session.user.role != AppRole.student) {
+      throw const ApiException(
+        code: 'INVALID_RESPONSE',
+        message: 'Unable to confirm the new student account. Please sign in.',
+      );
+    }
+    await _store.save(session);
+    return session;
+  }
+
+  Future<void> requestResetCode(String email) => _api.requestResetCode(email);
+
+  Future<void> resetPassword(String email, String code, String password) =>
+      _api.resetPassword(email: email, code: code, newPassword: password);
 
   /// Single-flight: server rotates refresh tokens and forbids token reuse.
   Future<AuthSession> refresh() {
@@ -116,13 +148,20 @@ class AuthRepository {
   Future<AuthSession> _refresh(AuthSession old) async {
     try {
       final next = await _api.refresh(old);
-      if (!await _store.replaceIfCurrent(old, next)) {
+      if (!await _store.replaceIfCurrent(old, next, preserveUser: true)) {
         throw const ApiException(
           code: 'SESSION_CHANGED',
           message: 'Please sign in again.',
         );
       }
-      return next;
+      final current = _store.current;
+      if (current == null || current.sessionId != old.sessionId) {
+        throw const ApiException(
+          code: 'SESSION_CHANGED',
+          message: 'Please sign in again.',
+        );
+      }
+      return current;
     } on ApiException catch (error) {
       if (sessionInvalidCodes.contains(error.code)) {
         await _store.invalidateIfCurrent(old.sessionId, error.message);
@@ -140,11 +179,25 @@ class AuthRepository {
         /* Continue local logout. */
       }
     }
-    final session = _store.current;
-    await _store.clear();
-    if (session != null) {
-      // Server may reject an expired token; local state remains cleared.
-      await _api.logout(session.accessToken);
+    try {
+      var session = _store.current;
+      if (session == null) return;
+      if (!session.accessTokenExpiresAt.isAfter(DateTime.now().toUtc())) {
+        session = await refresh();
+      }
+      try {
+        await _api.logout(session.accessToken);
+      } on ApiException catch (error) {
+        if (error.code != 'TOKEN_EXPIRED') rethrow;
+        // The server rejected the token before processing logout; refresh once.
+        final renewed = await refresh();
+        await _api.logout(renewed.accessToken);
+      }
+    } on ApiException catch (error) {
+      if (error.code != 'SESSION_REVOKED') rethrow;
+    } finally {
+      // Local sign-out must work even if the server cannot be reached.
+      await _store.clear();
     }
   }
 }

@@ -7,14 +7,16 @@ class WorkspacePage extends StatelessWidget {
     super.key,
     required this.children,
     this.scrollController,
+    this.onRefresh,
   });
   final List<Widget> children;
   final ScrollController? scrollController;
+  final Future<void> Function()? onRefresh;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    bottom: false,
-    child: ListView(
+  Widget build(BuildContext context) {
+    final list = ListView(
+      physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
       primary: false,
       controller: scrollController,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -25,6 +27,12 @@ class WorkspacePage extends StatelessWidget {
         AppSizes.sectionGap,
       ),
       children: children,
-    ),
-  );
+    );
+    return SafeArea(
+      bottom: false,
+      child: onRefresh == null
+          ? list
+          : RefreshIndicator(onRefresh: onRefresh!, child: list),
+    );
+  }
 }
