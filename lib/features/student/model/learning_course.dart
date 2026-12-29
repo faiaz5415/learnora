@@ -16,6 +16,7 @@ class LearningCourse {
     this.nextLesson,
     this.thumbnailUrl,
     this.isEnrolled,
+    this.isBookmarked,
     this.progressPercent,
     this.status = 'published',
     this.isRemote = false,
@@ -27,7 +28,7 @@ class LearningCourse {
   final String? nextLesson;
 
   final String? thumbnailUrl;
-  final bool? isEnrolled;
+  final bool? isEnrolled, isBookmarked;
   final int? progressPercent;
   final String status;
   final bool isRemote;
@@ -51,6 +52,7 @@ class LearningCourse {
       description: json['description'] as String? ?? '',
       thumbnailUrl: json['thumbnailUrl'] as String?,
       isEnrolled: json['isEnrolled'] as bool,
+      isBookmarked: json['isBookmarked'] as bool?,
       progressPercent: percent,
       status: json['status'] as String,
       isRemote: true,
@@ -72,6 +74,7 @@ class LearningCourse {
     description: description,
     thumbnailUrl: thumbnailUrl,
     isEnrolled: enrolled,
+    isBookmarked: isBookmarked,
     progressPercent: enrolled ? progressPercent : null,
     isRemote: isRemote,
     status: status,
@@ -92,7 +95,31 @@ class LearningCourse {
     description: description,
     thumbnailUrl: thumbnailUrl,
     isEnrolled: isEnrolled,
+    isBookmarked: isBookmarked,
     progressPercent: percent,
+    status: status,
+    isRemote: isRemote,
+  );
+
+  LearningCourse withBookmark(bool saved) => LearningCourse(
+    id: id,
+    title: title,
+    category: category,
+    level: level,
+    cover: cover,
+    instructor: instructor,
+    lessonCount: lessonCount,
+    price: price,
+    rating: rating,
+    ratingCount: ratingCount,
+    studentCount: studentCount,
+    description: description,
+    thumbnailUrl: thumbnailUrl,
+    isEnrolled: isEnrolled,
+    isBookmarked: saved,
+    progressPercent: progressPercent,
+    completedLessons: completedLessons,
+    nextLesson: nextLesson,
     status: status,
     isRemote: isRemote,
   );

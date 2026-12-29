@@ -19,6 +19,9 @@ import '../model/lesson_progress.dart';
 import 'live_lesson_screen.dart';
 import '../repository/course_repository.dart';
 import 'widgets/course_cover.dart';
+import 'widgets/student_action_tile.dart';
+import 'reviews_screen.dart';
+import '../repository/student_activity_repository.dart';
 
 class LiveCourseDetailScreen extends StatelessWidget {
   const LiveCourseDetailScreen({
@@ -103,7 +106,13 @@ class LiveCourseDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => CourseDetailCubit(repository, course)..load(),
+    create: (_) => CourseDetailCubit(
+      repository,
+      course,
+      activity: locator.isRegistered<StudentActivityRepository>()
+          ? locator<StudentActivityRepository>()
+          : null,
+    )..load(),
     child: BlocConsumer<CourseDetailCubit, CourseDetailState>(
       listenWhen: (before, after) =>
           after.notice != null && before.notice != after.notice,
@@ -139,6 +148,22 @@ class LiveCourseDetailScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: Text(course.enrolled ? 'Course overview' : 'Course detail'),
+            actions: [
+              if (cubit.activity != null &&
+                  state.verified &&
+                  course.isBookmarked != null)
+                IconButton(
+                  tooltip: course.isBookmarked!
+                      ? 'Remove from wishlist'
+                      : 'Save to wishlist',
+                  onPressed: state.busy ? null : cubit.toggleBookmark,
+                  icon: Icon(
+                    course.isBookmarked!
+                        ? Icons.bookmark
+                        : Icons.bookmark_border,
+                  ),
+                ),
+            ],
           ),
           bottomNavigationBar: state.verified
               ? SafeArea(
@@ -268,6 +293,24 @@ class LiveCourseDetailScreen extends StatelessWidget {
                   style: TextFontStyle.body,
                 ),
                 const SizedBox(height: AppSizes.sectionGap),
+                if (state.verified && cubit.activity != null) ...[
+                  StudentActionTile(
+                    title: 'Course reviews',
+                    subtitle: '${course.ratingCount} ratings',
+                    icon: Icons.star_outline_rounded,
+                    onTap: state.busy
+                        ? null
+                        : () async {
+                            await Navigator.of(context).push<void>(
+                              MaterialPageRoute(
+                                builder: (_) => ReviewsScreen(course: course),
+                              ),
+                            );
+                            if (!cubit.isClosed) await cubit.load();
+                          },
+                  ),
+                  const SizedBox(height: AppSizes.sectionGap),
+                ],
                 Text('Curriculum', style: TextFontStyle.cardTitle),
                 const SizedBox(height: AppSizes.sm),
                 if (state.busy && state.lessons == null)

@@ -96,3 +96,26 @@ Verification: run flutter pub get, flutter analyze, flutter test, then stop and 
 - Stream chunks into a temporary private app-cache file, cap each media at 250 MiB and total media at 512 MiB, and rename atomically plus write the metadata index only on completion. Neither signed URLs nor credentials are persisted. One foreground transfer at a time, shared BLoC state, progress/cancel/retry and remove controls; incomplete files are discarded rather than treated as downloads. Retry starts over; no byte-range continuation or OS background transfer service. The OS may reclaim cache files, which are then treated as unavailable.
 - Downloads tab lists real saved media and articles, file sizes and storage usage. Reopening an authorized file uses native file playback (video_player file controller or just_audio setFilePath). For an offline launch the app uses the signed-in session's cached lesson and local checkpoint, not a stale signed URL. Cached access expires 24 hours from download; the player blocks expired access; a fresh online download is required after expiry. When online, verify current lesson/media ID, enrollment and playback authorization before using the cached file. Logout, session replacement, course leave and authoritative denial revoke access; old private files are cleaned up on session end or next student startup. This is a local entitlement policy, not DRM or encryption.
 - Tests: fake media adapter checks complete file write and restart, audio extension, signed URL retry, cancellation, size mismatch, non-enrolled denial, changed media ID, expired cache, session isolation, removal and offline resume. Device validation: download actual video/audio, disconnect network, reopen Downloads, play/seek, close/reopen and confirm checkpoint, reconnect and confirm sync; cancel a slow download and retry; remove a downloaded item and sign out to confirm the previous session's files are no longer available.
+
+
+## Part 5 - Student activity (wishlist, lesson notes and reviews)
+
+Swagger contract reviewed 2026-12-29. Successful response envelopes are decoded by ApiAccess; delete uses HTTP 204. This implementation does not invent or modify shared demo records during automated tests.
+
+| Method | Endpoint | Expected success | UI |
+|---|---|---|---|
+| GET | /me/bookmarks | 200, paginated Course rows | More > Wishlist |
+| PUT | /courses/{id}/bookmark | 200, bookmark record with courseId | Course detail bookmark |
+| DELETE | /courses/{id}/bookmark | 204 | Course detail / Wishlist |
+| GET | /notes | 200, paginated Note rows; q, lessonId filters | More > My notes / Lesson notes |
+| POST | /notes | 201, Note | Enrolled lesson > Lesson notes > Add note |
+| GET | /notes/{id} | 200, Note | Fetch current revision before edit |
+| PATCH | /notes/{id} | 200, Note | Save body with rev |
+| DELETE | /notes/{id} | 204 | Confirm delete |
+| GET | /courses/{id}/reviews | 200, paginated Review rows | Course detail > Course reviews |
+| PUT | /courses/{id}/review | 200, Review | Write/edit enrolled student's single review |
+| DELETE | /reviews/{id} | 204 | Delete own review |
+
+Notes: video/audio note creation pauses playback and captures its position; reading/PDF notes have no media timestamp. A stable client-generated note ID supports reconciliation after a lost create response; a revision conflict is shown instead of overwriting another device's changes. Editors preserve the route-local draft on API failure and guard against accidental discard. Bookmarks, notes and reviews use real REST state, explicit retry and pagination; no offline write queue is claimed for these features (general offline note/bookmark sync remains a follow-up). Review controls use the authenticated user ID; the server remains authoritative. A student may need to load further review pages to locate their previous review before editing.
+
+Validation: test/student_activity_api_test.dart covers the 11 methods, request fields, revision conflict, and retention of previously loaded items on failure. Live backend status/error and device end-to-end verification still require a connected test account. Run flutter analyze and flutter test before committing this part.

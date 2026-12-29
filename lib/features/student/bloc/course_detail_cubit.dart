@@ -5,6 +5,7 @@ import '../model/course_page.dart';
 import '../model/learning_course.dart';
 import '../model/lesson_progress.dart';
 import '../repository/course_repository.dart';
+import '../repository/student_activity_repository.dart';
 
 class CourseDetailState {
   const CourseDetailState({
@@ -25,9 +26,10 @@ class CourseDetailState {
 }
 
 class CourseDetailCubit extends Cubit<CourseDetailState> {
-  CourseDetailCubit(this._repository, LearningCourse initial)
+  CourseDetailCubit(this._repository, LearningCourse initial, {this.activity})
     : super(CourseDetailState(course: initial));
   final CourseRepository _repository;
+  final StudentActivityRepository? activity;
   bool _inFlight = false;
 
   Future<void> load() async {
@@ -93,6 +95,74 @@ class CourseDetailCubit extends Cubit<CourseDetailState> {
           ),
         );
       }
+    }
+  }
+
+  Future<void> toggleBookmark() async {
+    final before = state;
+    final saved = before.course.isBookmarked;
+    final repo = activity;
+    if (_inFlight ||
+        isClosed ||
+        !before.verified ||
+        saved == null ||
+        repo == null) {
+      return;
+    }
+    _inFlight = true;
+    emit(
+      CourseDetailState(
+        course: before.course,
+        lessons: before.lessons,
+        progress: before.progress,
+        verified: true,
+      ),
+    );
+    try {
+      await repo.bookmark(before.course.id, !saved);
+      if (!isClosed) {
+        emit(
+          CourseDetailState(
+            course: before.course.withBookmark(!saved),
+            lessons: before.lessons,
+            progress: before.progress,
+            verified: true,
+            busy: false,
+            notice: saved ? 'Removed from wishlist.' : 'Saved to wishlist.',
+          ),
+        );
+      }
+    } on ApiException catch (error) {
+      if (!isClosed) {
+        emit(
+          CourseDetailState(
+            course: before.course,
+            lessons: before.lessons,
+            progress: before.progress,
+            verified: true,
+            busy: false,
+            error: error,
+          ),
+        );
+      }
+    } on Object {
+      if (!isClosed) {
+        emit(
+          CourseDetailState(
+            course: before.course,
+            lessons: before.lessons,
+            progress: before.progress,
+            verified: true,
+            busy: false,
+            error: const ApiException(
+              code: 'UNKNOWN',
+              message: 'Unable to update wishlist. Please try again.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      _inFlight = false;
     }
   }
 

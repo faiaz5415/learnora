@@ -27,6 +27,7 @@ class LessonMediaPlayer extends StatefulWidget {
     required this.resumeSeconds,
     required this.renew,
     required this.onCheckpoint,
+    this.onNotes,
   });
 
   final LessonPlayback? playback;
@@ -36,6 +37,7 @@ class LessonMediaPlayer extends StatefulWidget {
   final int resumeSeconds;
   final Future<LessonPlayback> Function() renew;
   final CheckpointCallback onCheckpoint;
+  final Future<void> Function(int seconds)? onNotes;
 
   @override
   State<LessonMediaPlayer> createState() => _LessonMediaPlayerState();
@@ -58,6 +60,7 @@ class _LessonMediaPlayerState extends State<LessonMediaPlayer>
       _closing = false,
       _seeking = false;
   String? _error;
+  bool _openingNotes = false;
 
   @override
   void initState() {
@@ -466,6 +469,29 @@ class _LessonMediaPlayerState extends State<LessonMediaPlayer>
                   ),
                 ],
               ),
+              if (widget.onNotes != null)
+                TextButton.icon(
+                  onPressed: _openingNotes || _seeking
+                      ? null
+                      : () async {
+                          setState(() => _openingNotes = true);
+                          try {
+                            await _pause();
+                            if (mounted)
+                              await widget.onNotes!(_position.inSeconds);
+                          } finally {
+                            if (mounted) setState(() => _openingNotes = false);
+                          }
+                        },
+                  icon: const Icon(
+                    Icons.note_alt_outlined,
+                    color: Colors.white,
+                  ),
+                  label: const Text(
+                    'Lesson notes',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
               if (_buffering)
                 const LinearProgressIndicator(
                   semanticsLabel: 'Buffering media',

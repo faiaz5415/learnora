@@ -16,6 +16,8 @@ import '../repository/course_repository.dart';
 import '../repository/learning_local_repository.dart';
 import '../repository/media_download_repository.dart';
 import 'widgets/lesson_download_action.dart';
+import 'notes_screen.dart';
+import '../repository/student_activity_repository.dart';
 import 'widgets/lesson_media_player.dart';
 import 'widgets/lesson_pdf_viewer.dart';
 
@@ -77,6 +79,24 @@ class LiveLessonScreen extends StatelessWidget {
         final audio =
             detail?.type == 'audio' ||
             playback?.mimeType.startsWith('audio/') == true;
+        final canNote =
+            enrolled &&
+            detail != null &&
+            !detail.isLocked &&
+            locator.isRegistered<StudentActivityRepository>();
+        Future<void> openNotes(int? seconds) async {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => NotesScreen(
+                lessonId: detail!.id,
+                lesson: detail.title,
+                course: courseTitle,
+                atSeconds: seconds,
+              ),
+            ),
+          );
+        }
+
         return Scaffold(
           appBar: AppBar(title: const Text('Lesson')),
           body: ListView(
@@ -142,6 +162,7 @@ class LiveLessonScreen extends StatelessWidget {
                     resumeSeconds: state.resumeSeconds,
                     renew: cubit.renewPlayback,
                     onCheckpoint: cubit.savePosition,
+                    onNotes: canNote ? openNotes : null,
                   ),
                 if (enrolled &&
                     !detail.isLocked &&
@@ -171,6 +192,18 @@ class LiveLessonScreen extends StatelessWidget {
                   ),
                 ] else if (article)
                   const StatusBanner(title: 'No article content available.'),
+                if (canNote &&
+                    (article ||
+                        pdf ||
+                        (playback == null && saved == null))) ...[
+                  const SizedBox(height: AppSizes.md),
+                  CustomButton(
+                    title: 'Lesson notes',
+                    icon: Icons.note_alt_outlined,
+                    variant: CustomButtonVariant.secondary,
+                    onPressed: () => openNotes(null),
+                  ),
+                ],
                 if (enrolled) ...[
                   const SizedBox(height: AppSizes.lg),
                   if (completed && !state.pending)
