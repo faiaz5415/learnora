@@ -1,3 +1,5 @@
+import '../../../networks/exception_handler/api_exception.dart';
+
 class ManagedCourseData {
   const ManagedCourseData({
     required this.id,
@@ -98,6 +100,57 @@ class ManagedLearner {
   double get progress => (percent / 100).clamp(0.0, 1.0).toDouble();
 }
 
+/// Accept JSON numbers and equivalent numeric strings, but never replace
+/// a missing or malformed metric with fabricated data.
+num _dashboardNumber(Object? value, String field) {
+  final number = value is num
+      ? value
+      : value is String
+      ? num.tryParse(value)
+      : null;
+  if (number == null || !number.isFinite) {
+    throw ApiModelDecodeException(field);
+  }
+  return number;
+}
+
+int _dashboardCount(Object? value, String field) {
+  final number = _dashboardNumber(value, field);
+  if (number < 0 || number != number.toInt()) {
+    throw ApiModelDecodeException(field);
+  }
+  return number.toInt();
+}
+
+String _dashboardText(Object? value, String field) {
+  if (value is! String || value.trim().isEmpty) {
+    throw ApiModelDecodeException(field);
+  }
+  return value;
+}
+
+Map<String, dynamic> _dashboardObject(Object? value, String field) {
+  if (value is! Map<String, dynamic>) {
+    throw ApiModelDecodeException(field);
+  }
+  return value;
+}
+
+List<dynamic> _dashboardList(Object? value, String field) {
+  if (value is! List) {
+    throw ApiModelDecodeException(field);
+  }
+  return value;
+}
+
+num? _dashboardRating(Map<String, dynamic> json, String key, String field) {
+  if (!json.containsKey(key)) {
+    throw ApiModelDecodeException(field);
+  }
+  final value = json[key];
+  return value == null ? null : _dashboardNumber(value, field);
+}
+
 class DashboardTotals {
   const DashboardTotals({
     required this.courses,
@@ -114,17 +167,31 @@ class DashboardTotals {
       students,
       enrollments,
       submissionsToGrade;
-  final num revenue, completionPercent, averageRating;
+  final num revenue, completionPercent;
+  final num? averageRating;
   factory DashboardTotals.fromJson(Map<String, dynamic> json) =>
       DashboardTotals(
-        courses: json['courses'] as int,
-        publishedCourses: json['publishedCourses'] as int,
-        students: json['students'] as int,
-        enrollments: json['enrollments'] as int,
-        completionPercent: json['completionPercent'] as num,
-        revenue: json['revenue'] as num,
-        averageRating: json['averageRating'] as num,
-        submissionsToGrade: json['submissionsToGrade'] as int,
+        courses: _dashboardCount(json['courses'], 'totals.courses'),
+        publishedCourses: _dashboardCount(
+          json['publishedCourses'],
+          'totals.publishedCourses',
+        ),
+        students: _dashboardCount(json['students'], 'totals.students'),
+        enrollments: _dashboardCount(json['enrollments'], 'totals.enrollments'),
+        completionPercent: _dashboardNumber(
+          json['completionPercent'],
+          'totals.completionPercent',
+        ),
+        revenue: _dashboardNumber(json['revenue'], 'totals.revenue'),
+        averageRating: _dashboardRating(
+          json,
+          'averageRating',
+          'totals.averageRating',
+        ),
+        submissionsToGrade: _dashboardCount(
+          json['submissionsToGrade'],
+          'totals.submissionsToGrade',
+        ),
       );
 }
 
@@ -134,9 +201,9 @@ class DashboardDay {
   final int enrollments;
   final num revenue;
   factory DashboardDay.fromJson(Map<String, dynamic> json) => DashboardDay(
-    json['date'] as String,
-    json['enrollments'] as int,
-    json['revenue'] as num,
+    _dashboardText(json['date'], 'daily.date'),
+    _dashboardCount(json['enrollments'], 'daily.enrollments'),
+    _dashboardNumber(json['revenue'], 'daily.revenue'),
   );
 }
 
@@ -151,15 +218,19 @@ class DashboardCourse {
   );
   final String id, title;
   final int students;
-  final num completionPercent, revenue, rating;
+  final num completionPercent, revenue;
+  final num? rating;
   factory DashboardCourse.fromJson(Map<String, dynamic> json) =>
       DashboardCourse(
-        json['id'] as String,
-        json['title'] as String,
-        json['students'] as int,
-        json['completionPercent'] as num,
-        json['revenue'] as num,
-        json['ratingAverage'] as num,
+        _dashboardText(json['id'], 'topCourses.id'),
+        _dashboardText(json['title'], 'topCourses.title'),
+        _dashboardCount(json['students'], 'topCourses.students'),
+        _dashboardNumber(
+          json['completionPercent'],
+          'topCourses.completionPercent',
+        ),
+        _dashboardNumber(json['revenue'], 'topCourses.revenue'),
+        _dashboardRating(json, 'ratingAverage', 'topCourses.ratingAverage'),
       );
 }
 
@@ -168,21 +239,21 @@ class ManagementSnapshot {
   final DashboardTotals totals;
   final List<DashboardDay> daily;
   final List<DashboardCourse> topCourses;
-  factory ManagementSnapshot.fromJson(
-    Map<String, dynamic> json,
-  ) => ManagementSnapshot(
-    DashboardTotals.fromJson(Map<String, dynamic>.from(json['totals'] as Map)),
-    (json['daily'] as List)
-        .map(
-          (item) =>
-              DashboardDay.fromJson(Map<String, dynamic>.from(item as Map)),
-        )
-        .toList(growable: false),
-    (json['topCourses'] as List)
-        .map(
-          (item) =>
-              DashboardCourse.fromJson(Map<String, dynamic>.from(item as Map)),
-        )
-        .toList(growable: false),
-  );
+  factory ManagementSnapshot.fromJson(Map<String, dynamic> json) =>
+      ManagementSnapshot(
+        DashboardTotals.fromJson(_dashboardObject(json['totals'], 'totals')),
+        _dashboardList(json['daily'], 'daily')
+            .map(
+              (item) =>
+                  DashboardDay.fromJson(_dashboardObject(item, 'daily.item')),
+            )
+            .toList(growable: false),
+        _dashboardList(json['topCourses'], 'topCourses')
+            .map(
+              (item) => DashboardCourse.fromJson(
+                _dashboardObject(item, 'topCourses.item'),
+              ),
+            )
+            .toList(growable: false),
+      );
 }

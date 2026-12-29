@@ -15,6 +15,7 @@ class ApiAccess {
     Object? body,
     Map<String, dynamic>? query,
     Options? options,
+    CancelToken? cancelToken,
     void Function(int, int)? onSendProgress,
   }) async {
     Response<Object?>? received;
@@ -24,6 +25,7 @@ class ApiAccess {
         data: body,
         queryParameters: query,
         onSendProgress: onSendProgress,
+        cancelToken: cancelToken,
         options: (options ?? Options()).copyWith(method: method),
       );
       received = response;
@@ -51,6 +53,14 @@ class ApiAccess {
         code: 'INVALID_RESPONSE',
         message: 'The server returned an unexpected response.',
       );
+    } on ApiModelDecodeException catch (error) {
+      if (received != null) {
+        _logDecodeFailure(received.requestOptions, field: error.field);
+      }
+      throw const ApiException(
+        code: 'INVALID_RESPONSE',
+        message: 'The server returned an unexpected response.',
+      );
     } on FormatException {
       if (received != null) _logDecodeFailure(received.requestOptions);
       throw const ApiException(
@@ -60,9 +70,9 @@ class ApiAccess {
     }
   }
 
-  void _logDecodeFailure(RequestOptions options) {
+  void _logDecodeFailure(RequestOptions options, {String? field}) {
     for (final logger in dio.interceptors.whereType<ApiLogInterceptor>()) {
-      logger.logDecodeFailure(options);
+      logger.logDecodeFailure(options, field: field);
     }
   }
 }

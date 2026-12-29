@@ -103,3 +103,10 @@ final class ApiException implements Exception {
   @override
   String toString() => 'ApiException($code, status: $statusCode)';
 }
+
+/// Identifies a field from a model's fixed schema, never its raw value.
+final class ApiModelDecodeException extends FormatException {
+  const ApiModelDecodeException(this.field) : super('Invalid model field');
+
+  final String field;
+}

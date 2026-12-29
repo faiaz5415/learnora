@@ -7,6 +7,7 @@ import '../../../networks/exception_handler/api_exception.dart';
 import '../model/course_page.dart';
 import '../model/learning_course.dart';
 import '../model/lesson_progress.dart';
+import '../model/sync_pull_page.dart';
 
 class CourseRepository {
   CourseRepository(this._api);
@@ -135,6 +136,16 @@ class CourseRepository {
         path: Endpoints.playback(lessonId),
         decode: (data) =>
             LessonPlayback.fromJson(Map<String, dynamic>.from(data as Map)),
+      );
+
+  Future<SyncPullPage> pullChanges(String sessionId, {String? cursor}) =>
+      _api.request<SyncPullPage>(
+        method: 'GET',
+        path: Endpoints.syncPull,
+        options: Options(extra: {AuthInterceptor.sessionKey: sessionId}),
+        query: {if (cursor != null) 'cursor': cursor, 'limit': 100},
+        decode: (data) =>
+            SyncPullPage.fromJson(Map<String, dynamic>.from(data as Map)),
       );
 
   // Bind delayed offline writes to the session that created them.

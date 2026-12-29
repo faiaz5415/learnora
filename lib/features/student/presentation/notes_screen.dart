@@ -12,6 +12,7 @@ import '../../../networks/exception_handler/api_feedback.dart';
 import '../bloc/activity_list_cubit.dart';
 import '../model/activity_page.dart';
 import '../repository/student_activity_repository.dart';
+import '../repository/learning_local_repository.dart';
 import 'widgets/activity_editor.dart';
 import 'widgets/activity_list_body.dart';
 import 'widgets/student_detail_page.dart';
@@ -66,6 +67,17 @@ class _NotesViewState extends State<_NotesView> {
         lessonId: widget.screen.lessonId,
         query: _query,
       ),
+      readCache: () async {
+        if (!locator.isRegistered<LearningLocalRepository>()) return null;
+        final local = locator<LearningLocalRepository>();
+        final session = local.sessionId;
+        if (session == null) return null;
+        return local.cachedNotes(
+          session,
+          lessonId: widget.screen.lessonId,
+          query: _query,
+        );
+      },
     )..load();
   }
 
@@ -183,7 +195,7 @@ class _NotesViewState extends State<_NotesView> {
           : CustomButton(
               title: 'Add note',
               icon: Icons.add,
-              onPressed: state.busy ? null : () => _edit(null),
+              onPressed: state.busy || state.cached ? null : () => _edit(null),
             ),
       itemBuilder: (context, note, busy) => AppCard(
         child: Column(

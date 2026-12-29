@@ -6,6 +6,7 @@ import '../../../common_widgets/status_banner.dart';
 import '../bloc/activity_list_cubit.dart';
 import '../model/learning_course.dart';
 import '../repository/student_activity_repository.dart';
+import '../repository/learning_local_repository.dart';
 import 'course_detail_screen.dart';
 import 'widgets/activity_list_body.dart';
 import 'widgets/course_card.dart';
@@ -24,8 +25,16 @@ class BookmarksScreen extends StatelessWidget {
     }
     final repository = locator<StudentActivityRepository>();
     return BlocProvider(
-      create: (_) =>
-          ActivityListCubit<LearningCourse>(repository.bookmarks)..load(),
+      create: (_) => ActivityListCubit<LearningCourse>(
+        repository.bookmarks,
+        readCache: () async {
+          if (!locator.isRegistered<LearningLocalRepository>()) return null;
+          final local = locator<LearningLocalRepository>();
+          final session = local.sessionId;
+          if (session == null) return null;
+          return local.cachedCourses(session, bookmarkedOnly: true);
+        },
+      )..load(),
       child: ActivityListBody<LearningCourse>(
         title: 'Wishlist',
         emptyMessage: 'Save a course from its details to find it here.',

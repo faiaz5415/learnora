@@ -50,7 +50,7 @@ class LiveManagementDashboard extends StatelessWidget {
                 Icons.assignment_outlined,
               ),
               (
-                stats.averageRating.toStringAsFixed(1),
+                stats.averageRating?.toStringAsFixed(1) ?? 'N/A',
                 'Average rating',
                 Icons.star_outline,
               ),
@@ -169,7 +169,7 @@ class LiveManagementDashboard extends StatelessWidget {
                       style: TextFontStyle.caption,
                     ),
                     Text(
-                      'BDT ${course.revenue} • Rating ${course.rating.toStringAsFixed(1)}',
+                      'BDT ${course.revenue} • Rating ${course.rating?.toStringAsFixed(1) ?? 'N/A'}',
                       style: TextFontStyle.caption,
                     ),
                   ],

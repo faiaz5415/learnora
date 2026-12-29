@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
 import '../features/auth/bloc/auth_bloc.dart';
+import '../features/admin/repository/admin_user_repository.dart';
 import '../features/auth/data/auth_api.dart';
 import '../features/auth/data/session_store.dart';
 import '../features/auth/repository/auth_repository.dart';
@@ -11,10 +12,12 @@ import '../features/shared_account/repository/profile_repository.dart';
 import '../features/shared_account/repository/session_management_repository.dart';
 import '../features/student/repository/course_repository.dart';
 import '../features/management/repository/management_repository.dart';
+import '../features/management/repository/teaching_repository.dart';
 import '../features/student/repository/commerce_repository.dart';
 import '../features/student/repository/assessment_repository.dart';
 import '../features/student/repository/student_activity_repository.dart';
 import '../features/student/repository/learning_local_repository.dart';
+import '../features/student/repository/learning_sync_service.dart';
 import '../features/student/repository/media_download_repository.dart';
 import '../networks/api_access.dart';
 import '../networks/realtime/realtime_service.dart';
@@ -34,6 +37,7 @@ void setupLocator() {
         locator(),
         onSessionEnded: (sessionId) {
           locator<RealtimeService>().stopIfSession(sessionId);
+          locator<LearningSyncService>().stopIfSession(sessionId);
           locator<NotificationBadgeCubit>().stopIfSession(sessionId);
           // Do not await a network worker while SessionStore's writer is held.
           // Its session guard revokes access immediately; cleanup then cancels and removes files.
@@ -65,6 +69,8 @@ void setupLocator() {
     )
     ..registerLazySingleton(() => CourseRepository(locator()))
     ..registerLazySingleton(() => ManagementRepository(locator()))
+    ..registerLazySingleton(() => AdminUserRepository(locator(), locator()))
+    ..registerLazySingleton(() => TeachingRepository(locator()))
     ..registerLazySingleton(
       () => CommerceRepository(
         locator(),
@@ -77,6 +83,10 @@ void setupLocator() {
     ..registerLazySingleton(() => MediaDownloadRepository(locator(), locator()))
     ..registerLazySingleton(
       () => RealtimeService(locator(), locator()),
+      dispose: (service) => service.dispose(),
+    )
+    ..registerLazySingleton(
+      () => LearningSyncService(locator(), locator(), locator(), locator()),
       dispose: (service) => service.dispose(),
     )
     ..registerLazySingleton(() => DiscussionRepository(locator()))

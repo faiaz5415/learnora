@@ -12,10 +12,10 @@ import '../model/remote_management.dart';
 import '../repository/management_repository.dart';
 import 'live_management_dashboard.dart';
 import 'live_managed_courses_screen.dart';
-import '../../instructor/presentation/media_library_screen.dart';
+import 'live_media_library_screen.dart';
 import 'assessment_queue_screen.dart';
-import '../../admin/presentation/admin_user_directory_screen.dart';
-import '../../admin/presentation/admin_user_editor_screen.dart';
+import '../../admin/presentation/live_admin_user_directory_screen.dart';
+import '../../admin/repository/admin_user_repository.dart';
 
 class ManagementShell extends StatelessWidget {
   const ManagementShell({super.key, required this.user});
@@ -41,6 +41,17 @@ class ManagementShell extends StatelessWidget {
                 ManagementDashboardCubit(locator<ManagementRepository>())
                   ..refresh(),
           ),
+          if (admin)
+            BlocProvider(
+              create: (_) => ManagementListCubit<AuthUser>(
+                (page, query, filter) => locator<AdminUserRepository>().list(
+                  user,
+                  page,
+                  query,
+                  filter,
+                ),
+              )..refresh(),
+            ),
           BlocProvider(
             lazy: false,
             create: (_) => ManagementListCubit<ManagedCourseData>(
@@ -58,7 +69,7 @@ class ManagementShell extends StatelessWidget {
           pages: [
             LiveManagementDashboard(user: user),
             if (admin)
-              AdminUserDirectoryScreen(actor: user)
+              LiveAdminUserDirectoryScreen(actor: user)
             else
               LiveManagedCoursesScreen(actor: user),
             if (admin)
@@ -84,16 +95,9 @@ class _ManagementMore extends StatelessWidget {
       if (user.role == AppRole.admin) ...[
         AccountAction(
           title: 'Create user',
-          subtitle: 'Review new account details',
+          subtitle: 'Create an account and assign a role',
           icon: Icons.person_add_outlined,
-          onTap: () => Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (_) => AdminUserEditorScreen(
-                actor: user,
-                mode: AdminUserEditorMode.create,
-              ),
-            ),
-          ),
+          onTap: () => openAdminUserCreator(context, user),
         ),
         AccountAction(
           title: 'Users',
@@ -125,7 +129,9 @@ class _ManagementMore extends StatelessWidget {
           subtitle: 'Manage teaching uploads',
           icon: Icons.video_library_outlined,
           onTap: () => Navigator.of(context).push<void>(
-            MaterialPageRoute(builder: (_) => const MediaLibraryScreen()),
+            MaterialPageRoute(
+              builder: (_) => LiveMediaLibraryScreen(role: user.role),
+            ),
           ),
         ),
         AccountAction(

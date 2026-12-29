@@ -4,7 +4,10 @@ import 'dart:math';
 import '../../../networks/exception_handler/api_exception.dart';
 import '../../auth/data/session_store.dart';
 import '../model/course_page.dart';
+import '../model/activity_page.dart';
+import '../model/learning_course.dart';
 import '../model/lesson_progress.dart';
+import '../model/sync_pull_page.dart';
 import 'course_repository.dart';
 
 class ProgressSaveResult {
@@ -42,6 +45,155 @@ class LearningLocalRepository {
 
   Map<String, dynamic> _pending(Map<String, dynamic> data) =>
       Map<String, dynamic>.from(data['pending'] as Map? ?? {});
+
+  Future<String?> pullCursor(String sessionId) => _serialize(() async {
+    final data = await _sessions.readLearningData(sessionId);
+    return data?['pullCursor'] as String?;
+  });
+
+  Future<List<Map<String, dynamic>>> syncedRecords(
+    String sessionId,
+    String entity,
+  ) => _serialize(() async {
+    final data = await _sessions.readLearningData(sessionId);
+    final rows = (data?['syncRows'] as Map?)?[entity] as Map?;
+    return [
+      for (final row in rows?.values ?? const [])
+        Map<String, dynamic>.from(row as Map),
+    ];
+  });
+
+  /// Commit the entire page with its cursor in the same serialized storage write.
+  /// Pending local mutations are separate and never replaced by a pull.
+  Future<bool> applyPullPage(
+    String sessionId,
+    SyncPullPage page, {
+    bool reset = false,
+  }) => _serialize(() async {
+    final data = await _sessions.readLearningData(sessionId);
+    if (data == null) return false;
+    final tables = Map<String, dynamic>.from(
+      reset ? {} : data['syncRows'] as Map? ?? {},
+    );
+    final articles = Map<String, dynamic>.from(data['articles'] as Map? ?? {});
+    if (reset) data.remove('confirmedProgress');
+    for (final change in page.changes) {
+      final rows = Map<String, dynamic>.from(
+        tables[change.entity] as Map? ?? {},
+      );
+      final previous = rows[change.id] as Map?;
+      if (change.operation == 'delete') {
+        rows.remove(change.id);
+        if (change.entity == 'progress') {
+          final lessonId = previous?['lessonId'] ?? change.record?['lessonId'];
+          final confirmed = Map<String, dynamic>.from(
+            data['confirmedProgress'] as Map? ?? {},
+          );
+          if (lessonId is String) confirmed.remove(lessonId);
+          data['confirmedProgress'] = confirmed;
+        }
+        if (change.entity == 'lesson') articles.remove(change.id);
+        if (change.entity == 'course' || change.entity == 'enrollment') {
+          final courseId = change.entity == 'course'
+              ? change.id
+              : previous?['courseId'] ?? change.record?['courseId'];
+          if (courseId is String) {
+            articles.removeWhere(
+              (_, row) => (row as Map)['courseId'] == courseId,
+            );
+          }
+        }
+      } else {
+        final record = change.record!;
+        rows[change.id] = change.entity == 'lesson'
+            ? (Map<String, dynamic>.from(record)..remove('content'))
+            : record;
+        if (change.entity == 'progress') {
+          _recordProgress(data, LessonProgress.fromJson(record));
+        }
+        // Never extend an existing offline entitlement from a generic sync row.
+        if (change.entity == 'lesson' && record['isLocked'] == true) {
+          articles.remove(change.id);
+        }
+      }
+      tables[change.entity] = rows;
+    }
+    data['syncRows'] = tables;
+    data['articles'] = articles;
+    data['pullCursor'] = page.cursor;
+    data['pullComplete'] = !page.hasMore;
+    return _sessions.writeLearningData(sessionId, data);
+  });
+
+  // Offline reads require a completed pull, not a partial bootstrap. Always
+  // derive membership and bookmarks from their rows, not course snapshots.
+  Future<List<LearningCourse>?> cachedCourses(
+    String sessionId, {
+    bool enrolledOnly = false,
+    bool bookmarkedOnly = false,
+  }) => _serialize(() async {
+    final data = await _sessions.readLearningData(sessionId);
+    if (data?['pullComplete'] != true) return null;
+    final tables = data!['syncRows'] as Map;
+    Iterable<Map> rows(String entity) =>
+        (tables[entity] as Map?)?.values.cast<Map>() ?? const [];
+    final enrollments = rows(
+      'enrollment',
+    ).map((row) => row['courseId']).toSet();
+    final bookmarks = rows('bookmark').map((row) => row['courseId']).toSet();
+    final completed = rows('progress')
+        .where((row) => row['status'] == 'completed')
+        .map((row) => row['lessonId'])
+        .toSet();
+    return [
+      for (final row in rows('course'))
+        if (row['status'] == 'published' &&
+            (!enrolledOnly || enrollments.contains(row['id'])) &&
+            (!bookmarkedOnly || bookmarks.contains(row['id'])))
+          (() {
+            final lessons = rows(
+              'lesson',
+            ).where((lesson) => lesson['courseId'] == row['id']).toList();
+            final enrolled = enrollments.contains(row['id']);
+            final progress = lessons.isEmpty
+                ? 0
+                : (100 *
+                          lessons
+                              .where(
+                                (lesson) => completed.contains(lesson['id']),
+                              )
+                              .length /
+                          lessons.length)
+                      .round();
+            return LearningCourse.fromJson({
+              ...Map<String, dynamic>.from(row),
+              'lessonCount': lessons.length,
+              'isEnrolled': enrolled,
+              'isBookmarked': bookmarks.contains(row['id']),
+            }, percent: enrolled ? progress : null);
+          })(),
+    ];
+  });
+
+  Future<List<RemoteNote>?> cachedNotes(
+    String sessionId, {
+    String? lessonId,
+    String query = '',
+  }) => _serialize(() async {
+    final data = await _sessions.readLearningData(sessionId);
+    if (data?['pullComplete'] != true) return null;
+    final rows =
+        ((data!['syncRows'] as Map)['note'] as Map?)?.values.cast<Map>() ??
+        const <Map>[];
+    return [
+      for (final row in rows)
+        if ((lessonId == null || row['lessonId'] == lessonId) &&
+            row['body'].toString().toLowerCase().contains(
+              query.trim().toLowerCase(),
+            ))
+          RemoteNote.fromJson(Map<String, dynamic>.from(row)),
+    ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+  });
 
   Future<int> pendingCount(String sessionId) => _serialize(() async {
     final data = await _sessions.readLearningData(sessionId);

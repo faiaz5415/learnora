@@ -12,7 +12,9 @@ import '../../auth/model/auth_session.dart';
 import '../../navigation/presentation/widgets/role_detail_page.dart';
 import '../bloc/management_cubits.dart';
 import '../model/remote_management.dart';
+import '../model/teaching_content.dart';
 import '../repository/management_repository.dart';
+import 'live_media_library_screen.dart';
 
 class LiveCourseEditorScreen extends StatefulWidget {
   const LiveCourseEditorScreen({super.key, required this.actor, this.initial});
@@ -39,6 +41,7 @@ class _LiveCourseEditorScreenState extends State<LiveCourseEditorScreen> {
   );
   late String _level = widget.initial?.level ?? 'beginner';
   bool _saved = false;
+  TeachingMedia? _selectedThumbnail;
 
   bool get _dirty =>
       !_saved &&
@@ -61,6 +64,22 @@ class _LiveCourseEditorScreenState extends State<LiveCourseEditorScreen> {
 
   String? _required(String? value) =>
       (value ?? '').trim().isEmpty ? 'This field is required' : null;
+
+  Future<void> _selectThumbnail() async {
+    final image = await Navigator.of(context).push<TeachingMedia>(
+      MaterialPageRoute(
+        builder: (_) => LiveMediaLibraryScreen(
+          role: widget.actor.role,
+          selectKind: MediaKind.image,
+        ),
+      ),
+    );
+    if (!mounted || image == null || image.kind != MediaKind.image) return;
+    setState(() {
+      _selectedThumbnail = image;
+      _thumbnail.text = image.path;
+    });
+  }
 
   void _save(BuildContext context) {
     if (!_form.currentState!.validate()) return;
@@ -196,6 +215,16 @@ class _LiveCourseEditorScreenState extends State<LiveCourseEditorScreen> {
                       },
                     ),
                     const SizedBox(height: AppSizes.md),
+                    CustomButton(
+                      title: 'Choose or upload thumbnail',
+                      icon: Icons.image_outlined,
+                      variant: CustomButtonVariant.secondary,
+                      onPressed: state.busy ? null : _selectThumbnail,
+                    ),
+                    const SizedBox(height: AppSizes.sm),
+                    if (_selectedThumbnail != null)
+                      Text(_selectedThumbnail!.fileName),
+                    const SizedBox(height: AppSizes.md),
                     CustomTextField(
                       label: 'Thumbnail URL (optional)',
                       controller: _thumbnail,
@@ -203,7 +232,8 @@ class _LiveCourseEditorScreenState extends State<LiveCourseEditorScreen> {
                       keyboardType: TextInputType.url,
                       validator: (value) {
                         if ((value ?? '').trim().isEmpty ||
-                            value == widget.initial?.thumbnailUrl) {
+                            value == widget.initial?.thumbnailUrl ||
+                            value == _selectedThumbnail?.path) {
                           return null;
                         }
                         final uri = Uri.tryParse(value!.trim());

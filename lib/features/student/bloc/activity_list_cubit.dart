@@ -12,16 +12,20 @@ class ActivityListState<T> {
     this.busy = false,
     this.error,
     this.notice,
+    this.cached = false,
   });
   final List<T> items;
   final int page;
-  final bool hasNext, busy;
+  final bool hasNext, busy, cached;
   final String? error, notice;
 }
 
 class ActivityListCubit<T> extends Cubit<ActivityListState<T>> {
-  ActivityListCubit(this.fetch) : super(ActivityListState<T>(items: []));
+  ActivityListCubit(this.fetch, {this.readCache})
+    : super(ActivityListState<T>(items: []));
   final Future<ActivityPage<T>> Function(int page) fetch;
+
+  final Future<List<T>?> Function()? readCache;
 
   Future<void> load({bool more = false}) async {
     if (isClosed || state.busy || (more && !state.hasNext)) return;
@@ -46,6 +50,19 @@ class ActivityListCubit<T> extends Cubit<ActivityListState<T>> {
         );
       }
     } on ApiException catch (error) {
+      if (!more &&
+          (error.code == 'NETWORK_ERROR' || error.code == 'TIMEOUT') &&
+          readCache != null) {
+        try {
+          final cached = await readCache!();
+          if (cached != null && !isClosed) {
+            emit(ActivityListState(items: cached, cached: true));
+            return;
+          }
+        } on Object {
+          // A failed cache read must not hide the network error.
+        }
+      }
       if (!isClosed) {
         emit(
           ActivityListState(
@@ -75,7 +92,7 @@ class ActivityListCubit<T> extends Cubit<ActivityListState<T>> {
     bool Function(T) matches,
     String notice,
   ) async {
-    if (isClosed || state.busy) return;
+    if (isClosed || state.busy || state.cached) return;
     final before = state;
     emit(
       ActivityListState(

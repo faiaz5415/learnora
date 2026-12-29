@@ -10,6 +10,8 @@ import 'package:learnora/features/management/model/remote_management.dart';
 import 'package:learnora/features/management/repository/management_repository.dart';
 import 'package:learnora/features/student/model/activity_page.dart';
 import 'package:learnora/networks/api_access.dart';
+import 'package:learnora/networks/dio/api_log_interceptor.dart';
+import 'package:learnora/networks/exception_handler/api_exception.dart';
 
 class _Adapter implements HttpClientAdapter {
   final requests = <RequestOptions>[];
@@ -151,6 +153,64 @@ void main() {
       expect(adapter.requests.single.queryParameters['days'], 7);
     },
   );
+  test(
+    'dashboard decodes numeric aggregates and explicit null ratings',
+    () async {
+      adapter.ok({
+        'totals': {
+          'courses': '2',
+          'publishedCourses': 1.0,
+          'students': '3',
+          'enrollments': 3,
+          'completionPercent': '12.5',
+          'revenue': '2400.50',
+          'averageRating': null,
+          'submissionsToGrade': '0',
+        },
+        'daily': [
+          {'date': '2026-12-29', 'enrollments': '3', 'revenue': '2400.50'},
+        ],
+        'topCourses': [
+          {
+            'id': 'course1',
+            'title': 'Course',
+            'students': 3.0,
+            'completionPercent': '12.5',
+            'revenue': '2400.50',
+            'ratingAverage': null,
+          },
+        ],
+      });
+      final snapshot = await repo.dashboard();
+      expect(snapshot.totals.courses, 2);
+      expect(snapshot.totals.revenue, 2400.5);
+      expect(snapshot.totals.averageRating, isNull);
+      expect(snapshot.daily.single.enrollments, 3);
+      expect(snapshot.topCourses.single.rating, isNull);
+    },
+  );
+
+  test(
+    'dashboard malformed field logs its schema path, not raw data',
+    () async {
+      final logs = <String>[];
+      dio.interceptors.add(ApiLogInterceptor(output: logs.add));
+      adapter.ok({
+        'totals': {'courses': 'private-value'},
+        'daily': [],
+        'topCourses': [],
+      });
+      await expectLater(
+        repo.dashboard(),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'INVALID_RESPONSE'),
+        ),
+      );
+      expect(logs.last, contains('Invalid field: totals.courses'));
+      expect(logs.join(), isNot(contains('private-value')));
+    },
+  );
+
   test('instructor list scoped to own courses; admin list unscoped', () async {
     adapter.ok([course()], paged: true);
     final result = await repo.courses(

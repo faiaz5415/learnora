@@ -25,55 +25,65 @@ class ActivityListBody<T> extends StatelessWidget {
   final Widget? Function(BuildContext, ActivityListState<T>)? bottomBuilder;
 
   @override
-  Widget build(BuildContext context) =>
-      BlocConsumer<ActivityListCubit<T>, ActivityListState<T>>(
-        listenWhen: (_, state) => state.notice != null,
-        listener: (context, state) => ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(state.notice!))),
-        builder: (context, state) {
-          final cubit = context.read<ActivityListCubit<T>>();
-          return StudentDetailPage(
-            title: title,
-            showSample: false,
-            actions: [
-              IconButton(
-                tooltip: 'Refresh',
-                onPressed: state.busy ? null : () => cubit.load(),
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-            bottom: bottomBuilder?.call(context, state),
-            children: [
-              if (header != null) header!,
-              if (state.error != null)
-                StatusBanner(
-                  title: state.error!,
-                  tone: StatusTone.error,
-                  actionLabel: 'Retry',
-                  onAction: () => cubit.load(),
-                ),
-              if (state.busy && state.items.isEmpty)
-                const SkeletonCard(semanticLabel: 'Loading'),
-              if (!state.busy && state.items.isEmpty && state.error == null)
-                StateView(
-                  title: 'Nothing here yet',
-                  message: emptyMessage,
-                  icon: icon,
-                ),
-              for (final item in state.items)
-                itemBuilder(context, item, state.busy),
-              if (state.hasNext)
-                CustomButton(
-                  title: 'Load more',
-                  onPressed: state.busy ? null : () => cubit.load(more: true),
-                  isLoading: state.busy,
-                  variant: CustomButtonVariant.secondary,
-                ),
-            ],
-          );
-        },
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<ActivityListCubit<T>, ActivityListState<T>>(
+    listenWhen: (_, state) => state.notice != null,
+    listener: (context, state) => ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(state.notice!))),
+    builder: (context, state) {
+      final cubit = context.read<ActivityListCubit<T>>();
+      return StudentDetailPage(
+        title: title,
+        showSample: false,
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: state.busy ? null : () => cubit.load(),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+        bottom: bottomBuilder?.call(context, state),
+        children: [
+          if (header != null) header!,
+          if (state.cached)
+            StatusBanner(
+              title: 'Offline - saved data',
+              message:
+                  'Showing the last synced information. Reconnect to make changes.',
+              tone: StatusTone.warning,
+              actionLabel: 'Retry',
+              onAction: () => cubit.load(),
+            ),
+          if (state.error != null)
+            StatusBanner(
+              title: state.error!,
+              tone: StatusTone.error,
+              actionLabel: 'Retry',
+              onAction: () => cubit.load(),
+            ),
+          if (state.busy && state.items.isEmpty)
+            const SkeletonCard(semanticLabel: 'Loading'),
+          if (!state.busy && state.items.isEmpty && state.error == null)
+            StateView(
+              title: 'Nothing here yet',
+              message: emptyMessage,
+              icon: icon,
+            ),
+          for (final item in state.items)
+            itemBuilder(context, item, state.busy || state.cached),
+          if (state.hasNext)
+            CustomButton(
+              title: 'Load more',
+              onPressed: state.busy ? null : () => cubit.load(more: true),
+              isLoading: state.busy,
+              variant: CustomButtonVariant.secondary,
+            ),
+        ],
       );
+    },
+  );
 }
 
 Future<bool> confirmActivityDelete(BuildContext context, String title) async =>

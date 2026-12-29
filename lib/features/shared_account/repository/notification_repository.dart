@@ -1,4 +1,7 @@
+import 'package:dio/dio.dart';
+
 import '../../../networks/api_access.dart';
+import '../../../networks/dio/auth_interceptor.dart';
 import '../../../networks/endpoints.dart';
 import '../model/app_notification.dart';
 
@@ -23,6 +26,20 @@ class NotificationRepository {
           (meta as Map)['hasNext'] as bool,
         ),
       );
+
+  /// Transport only. Call after real Firebase initialization and token refresh.
+  /// Never use a fabricated token; server FCM keys must match the Firebase app.
+  Future<void> registerDevice({
+    required String sessionId,
+    required String token,
+    required String platform,
+  }) => _api.request<void>(
+    method: 'PUT',
+    path: Endpoints.device,
+    options: Options(extra: {AuthInterceptor.sessionKey: sessionId}),
+    body: {'token': token, 'platform': platform},
+    decode: (_) {},
+  );
   Future<int> unreadCount() => _api.request(
     method: 'GET',
     path: Endpoints.unreadCount,

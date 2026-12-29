@@ -7,6 +7,7 @@ import '../../../helpers/di.dart';
 import '../bloc/catalog_cubit.dart';
 import '../repository/course_repository.dart';
 import '../repository/learning_local_repository.dart';
+import '../repository/learning_sync_service.dart';
 import '../repository/media_download_repository.dart';
 import '../../auth/model/auth_session.dart';
 import '../../navigation/bloc/role_navigation_cubit.dart';
@@ -38,13 +39,23 @@ class StudentShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final courses = repository ?? locator<CourseRepository>();
+    final local = locator.isRegistered<LearningLocalRepository>()
+        ? locator<LearningLocalRepository>()
+        : null;
     return RepositoryProvider.value(
       value: courses,
       child: MultiBlocProvider(
         providers: [
-          BlocProvider(create: (_) => CatalogCubit(courses)..refresh()),
-          BlocProvider(create: (_) => MyCoursesCubit(courses)..refresh()),
-          BlocProvider(create: (_) => FeaturedCoursesCubit(courses)..refresh()),
+          BlocProvider(
+            create: (_) => CatalogCubit(courses, local: local)..refresh(),
+          ),
+          BlocProvider(
+            create: (_) => MyCoursesCubit(courses, local: local)..refresh(),
+          ),
+          BlocProvider(
+            create: (_) =>
+                FeaturedCoursesCubit(courses, local: local)..refresh(),
+          ),
         ],
         child: _LearningSyncHost(
           child: RoleWorkspace(
@@ -136,7 +147,8 @@ class _StudentMore extends StatelessWidget {
   );
 }
 
-/// Retries durable checkpoints on reconnect intervals and app resume.
+/// Reflect confirmed queued progress in My Learning and remove old-session
+/// media once. The foreground sync service owns all periodic network work.
 class _LearningSyncHost extends StatefulWidget {
   const _LearningSyncHost({required this.child});
   final Widget child;
@@ -144,70 +156,34 @@ class _LearningSyncHost extends StatefulWidget {
   State<_LearningSyncHost> createState() => _LearningSyncHostState();
 }
 
-class _LearningSyncHostState extends State<_LearningSyncHost>
-    with WidgetsBindingObserver {
-  Timer? _timer;
-  LearningLocalRepository? _local;
-  String? _session;
-  bool _syncing = false;
+class _LearningSyncHostState extends State<_LearningSyncHost> {
+  StreamSubscription<void>? _subscription;
   @override
   void initState() {
     super.initState();
     if (!locator.isRegistered<LearningLocalRepository>()) return;
-    _local = locator<LearningLocalRepository>();
-    _session = _local?.sessionId;
-    if (_session == null) return;
+    final local = locator<LearningLocalRepository>();
+    final session = local.sessionId;
+    if (session == null) return;
     if (locator.isRegistered<MediaDownloadRepository>()) {
       unawaited(
         locator<MediaDownloadRepository>()
-            .purgeOtherSessions(_session!)
+            .purgeOtherSessions(session)
             .catchError((Object _) {}),
       );
     }
-    WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _sync());
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _sync();
-    });
-  }
-
-  Future<void> _sync() async {
-    final local = _local;
-    final session = _session;
-    if (!mounted ||
-        _syncing ||
-        local == null ||
-        session == null ||
-        local.sessionId != session) {
-      return;
+    if (locator.isRegistered<LearningSyncService>()) {
+      _subscription = locator<LearningSyncService>().progressSynced.listen((_) {
+        if (mounted && local.sessionId == session) {
+          unawaited(context.read<MyCoursesCubit>().refresh());
+        }
+      });
     }
-    _syncing = true;
-    try {
-      final count = await local.pendingCount(session);
-      if (count == 0) return;
-      await local.flush(session);
-      if (mounted &&
-          local.sessionId == session &&
-          await local.pendingCount(session) < count &&
-          mounted) {
-        await context.read<MyCoursesCubit>().refresh();
-      }
-    } on Object {
-      // Queue remains persisted; retry later.
-    } finally {
-      _syncing = false;
-    }
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_sync());
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_subscription?.cancel());
     super.dispose();
   }
 

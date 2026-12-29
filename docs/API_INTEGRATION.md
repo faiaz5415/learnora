@@ -213,3 +213,37 @@ Instructor: Dashboard > Top courses, My Courses > search/status filters > course
 Course creation is a draft, and editing passes the last server revision. A revision conflict blocks another save until the editor is reopened from refreshed detail. Ambiguous creation outcomes block repeated submission and prompt list reconciliation. Status transitions are limited to the documented draft→published, published→draft (no students), published→archived and archived→published. Publish requires lessons; delete is gated on no enrolled students and explicit confirmation; the server remains authoritative. No automatic retries on mutations except the existing authentication-expiry recovery. Thumbnail supports an optional HTTPS URL; unchanged thumbnails are not resent. Thumbnail clearing and local media upload are not enabled in this part. Existing course discussion uses the already integrated message API and socket. Lesson authoring, uploads, assessment management/grading, and admin user directory/actions remain future slices.
 
 Contract tests: test/management_api_test.dart uses fake responses and covers the eight operations, role filters, revision conflict, ownership and stale searches. Device checks: sign in as instructor and admin separately, verify dashboard values, search/filter, create an authorized disposable course draft, change its fields and confirm persistence, inspect an existing course's learner roster and discussion, test only permitted status transitions on disposable data, then delete the disposable draft. Do not modify shared seeded courses just to test destructive actions. Run flutter analyze --fatal-infos and flutter test before committing.
+
+## Part 11 - Curriculum and media management
+
+Swagger reviewed 2026-12-29. Instructor and admin share the live curriculum and media data layer.
+
+| Method | Endpoint | Expected response |
+| --- | --- | --- |
+| GET | /courses/{id}/lessons | 200, lesson list |
+| POST | /courses/{id}/lessons | 201, created lesson |
+| GET | /lessons/{id} | 200, authoritative lesson and rev |
+| PATCH | /lessons/{id} | 200, updated lesson; send rev; 409 on conflict |
+| DELETE | /lessons/{id} | 204 |
+| PUT | /courses/{id}/lessons/order | 200, server-confirmed list; submit the complete ordered lessonIds |
+| GET | /media | 200, paginated files |
+| POST | /media | 201, multipart file |
+| GET | /media/{id} | 200, authoritative file and processing status |
+| POST | /media/{id}/hls | 200, processing request; 503 if not configured |
+| DELETE | /media/{id} | 204, 409 if in use |
+
+Instructor: My Courses > course > Manage lessons > Add lesson / edit / move / delete; More > Media library. Admin: Courses > course > Manage lessons or Media library. Article lessons have reading content; video, audio and PDF lessons attach a media ID from the library. Preview flag and optional duration are editable. The entire reordered ID list goes to the server; mutations are serialized and conflicting or ambiguous writes require reconciliation. Course detail refreshes after curriculum changes.
+
+The media library uses the native picker and a streamed multipart upload, with progress and cancellation. File-type validation happens before the request; 250 MiB is an intentional client-side cap, not a documented backend limit. Upload confirmation differs from HLS readiness. A foreground WebSocket media.processed event triggers a fresh GET; the detail screen also polls while processing and foregrounded. Refresh manually if socket events are unavailable. Cancelled or ambiguous uploads require refreshing before retry; no automatic multipart retry. Backend validation, media-in-use conflicts and unconfigured HLS use ApiFeedback. No OS-level background upload is promised. Course thumbnail selection sends the uploaded image path, as documented by the API (rather than a signed playback URL).
+
+Contract tests: test/teaching_api_test.dart uses an HTTP adapter, covering all 11 operations, multipart file type and pre-request cancellation, mismatched reorder response and revision conflict. No live media or lesson mutations were performed by the developer agent.
+
+Device checks: use an authorized disposable draft, add article/video/audio/PDF lessons with small test files, set free preview and duration, edit and reorder, refresh and verify persistence, then delete only your disposable lesson. Upload an image through course edit and save its thumbnail. Inspect media details and processing, cancel an upload and refresh, verify backend errors when applicable. Avoid deleting shared existing files or lessons. Existing student playback is Part 4; check the newly created lessons through the student role when authorized. Run flutter analyze --fatal-infos and flutter test before committing.
+
+## Offline pull and admin users
+
+GET /sync/pull (200, 400 INVALID_CURSOR) verified live with three pages of 100/100/63 changes, all six entity types. Uses session-bound request and serial atomic envelope updates, foreground reconnect/app resume/sync.changed, tombstones and one reset. Pull snapshots populate offline course, wishlist, note and confirmed progress views; cached notes/wishlist read-only, progress remains the only durable offline mutation. Existing authorized media and article storage controls remain separate. The owner verified the implementation in the approved checkpoint.
+
+Admin GET/POST /users and GET/PATCH/DELETE /users/{id} wired to live Users and Create user flows. List page/limit/q/role, create 201, detail/edit 200, delete 204. Use server validation/conflicts via centralized feedback. Protect own account and confirm role/status/delete changes; server enforces admin role. No live writes performed by agent. Mock contract tests cover all five endpoints. The owner verified the implementation in the approved checkpoint.
+
+FCM: PUT /me/device transport accepts actual token/platform and 204; no runtime registration without Firebase project client configuration and matching backend FCM_SERVICE_ACCOUNT_FILE. REST and WebSocket notifications remain distinct and available. Do not claim push delivery working.

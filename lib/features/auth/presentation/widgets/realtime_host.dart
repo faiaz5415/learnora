@@ -4,6 +4,8 @@ import '../../../../helpers/di.dart';
 import '../../../../networks/realtime/realtime_service.dart';
 import '../../../shared_account/bloc/notification_badge_cubit.dart';
 import '../../data/session_store.dart';
+import '../../model/auth_session.dart';
+import '../../../student/repository/learning_sync_service.dart';
 
 class RealtimeHost extends StatefulWidget {
   const RealtimeHost({super.key, required this.child});
@@ -27,6 +29,10 @@ class _RealtimeHostState extends State<RealtimeHost>
       WidgetsBinding.instance.addObserver(this);
       locator<RealtimeService>().start(id);
       locator<NotificationBadgeCubit>().start(id);
+      if (locator.isRegistered<LearningSyncService>() &&
+          locator<SessionStore>().current?.user.role == AppRole.student) {
+        locator<LearningSyncService>().start(id);
+      }
     }
   }
 
@@ -39,11 +45,17 @@ class _RealtimeHostState extends State<RealtimeHost>
     if (state == AppLifecycleState.resumed) {
       locator<RealtimeService>().resume();
       locator<NotificationBadgeCubit>().resume();
+      if (locator.isRegistered<LearningSyncService>()) {
+        locator<LearningSyncService>().resume();
+      }
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached ||
         state == AppLifecycleState.hidden) {
       locator<RealtimeService>().pause();
       locator<NotificationBadgeCubit>().pause();
+      if (locator.isRegistered<LearningSyncService>()) {
+        locator<LearningSyncService>().pause();
+      }
     }
   }
 
@@ -51,6 +63,9 @@ class _RealtimeHostState extends State<RealtimeHost>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     if (_session case final id?) {
+      if (locator.isRegistered<LearningSyncService>()) {
+        locator<LearningSyncService>().stopIfSession(id);
+      }
       if (locator.isRegistered<RealtimeService>()) {
         locator<RealtimeService>().stopIfSession(id);
       }

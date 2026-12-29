@@ -109,6 +109,7 @@ final class ApiLogInterceptor extends Interceptor {
         normalized.contains('uri') ||
         normalized.contains('address') ||
         normalized.contains('sessionid') ||
+        normalized == 'cursor' ||
         normalized == 'otp' ||
         normalized == 'pin' ||
         normalized == 'apikey' ||
@@ -268,11 +269,14 @@ final class ApiLogInterceptor extends Interceptor {
     if (err.requestOptions.extra[_terminalKey] != true) _logError(err);
   }
 
-  void logDecodeFailure(RequestOptions request) {
+  void logDecodeFailure(RequestOptions request, {String? field}) {
     try {
       _write('\u{1F534} API #${_id(request)} DECODE FAILED', [
         '${request.method} ${_endpoint(request)}',
         'Error: INVALID_RESPONSE (model decode)',
+        if (field != null &&
+            RegExp(r'^[A-Za-z][A-Za-z0-9_.]{0,95}$').hasMatch(field))
+          'Invalid field: $field',
       ]);
     } on Object {
       // Diagnostic formatting cannot mask the original decode error.

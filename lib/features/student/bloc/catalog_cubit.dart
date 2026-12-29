@@ -6,6 +6,7 @@ import '../../../networks/exception_handler/api_exception.dart';
 import '../model/course_page.dart';
 import '../model/learning_course.dart';
 import '../repository/course_repository.dart';
+import '../repository/learning_local_repository.dart';
 
 class CatalogState {
   const CatalogState({
@@ -59,12 +60,18 @@ class CatalogState {
 }
 
 class CatalogCubit extends Cubit<CatalogState> {
-  CatalogCubit(this._repository, {bool enrolled = false, int limit = 20})
-    : _enrolled = enrolled,
-      _limit = limit,
-      super(const CatalogState());
+  CatalogCubit(
+    this._repository, {
+    bool enrolled = false,
+    int limit = 20,
+    LearningLocalRepository? local,
+  }) : _local = local,
+       _enrolled = enrolled,
+       _limit = limit,
+       super(const CatalogState());
 
   final CourseRepository _repository;
+  final LearningLocalRepository? _local;
   final bool _enrolled;
   final int _limit;
   int _generation = 0;
@@ -167,6 +174,71 @@ class CatalogCubit extends Cubit<CatalogState> {
         ),
       );
     } on ApiException catch (error) {
+      if (!append &&
+          (error.code == 'NETWORK_ERROR' || error.code == 'TIMEOUT')) {
+        try {
+          final local = _local;
+          final session = local?.sessionId;
+          final cached = session == null
+              ? null
+              : await local!.cachedCourses(session, enrolledOnly: _enrolled);
+          if (cached != null &&
+              !isClosed &&
+              generation == _generation &&
+              local?.sessionId == session) {
+            final query = before.query.trim().toLowerCase();
+            final filtered = cached
+                .where(
+                  (course) =>
+                      '${course.title} ${course.category} ${course.instructor}'
+                          .toLowerCase()
+                          .contains(query) &&
+                      (before.category == 'All' ||
+                          course.category == before.category) &&
+                      (before.level == 'All levels' ||
+                          course.level.toLowerCase() ==
+                              before.level.toLowerCase()),
+                )
+                .toList();
+            if (before.sort == 'Title') {
+              filtered.sort((a, b) => a.title.compareTo(b.title));
+            }
+            if (before.sort == 'Rating') {
+              filtered.sort((a, b) => b.rating.compareTo(a.rating));
+            }
+            if (before.sort == 'Popular') {
+              filtered.sort((a, b) => b.studentCount.compareTo(a.studentCount));
+            }
+            emit(
+              before.copyWith(
+                courses: filtered
+                    .take(_limit == 6 ? 6 : filtered.length)
+                    .toList(),
+                categories: [
+                  'All',
+                  ...cached
+                      .map((course) => course.category)
+                      .where((value) => value.isNotEmpty)
+                      .toSet(),
+                ],
+                total: filtered.length,
+                page: 1,
+                hasNext: false,
+                isLoading: false,
+                isLoaded: true,
+                error: const ApiException(
+                  code: 'NETWORK_ERROR',
+                  message:
+                      'Offline - showing last synced courses. Reconnect for current information.',
+                ),
+              ),
+            );
+            return;
+          }
+        } on Object {
+          // Retain the regular error UI if the cached data cannot be decoded.
+        }
+      }
       if (!isClosed && generation == _generation) {
         emit(before.copyWith(isLoading: false, error: error));
       }
@@ -193,9 +265,9 @@ class CatalogCubit extends Cubit<CatalogState> {
 }
 
 class MyCoursesCubit extends CatalogCubit {
-  MyCoursesCubit(super.repository) : super(enrolled: true);
+  MyCoursesCubit(super.repository, {super.local}) : super(enrolled: true);
 }
 
 class FeaturedCoursesCubit extends CatalogCubit {
-  FeaturedCoursesCubit(super.repository) : super(limit: 6);
+  FeaturedCoursesCubit(super.repository, {super.local}) : super(limit: 6);
 }

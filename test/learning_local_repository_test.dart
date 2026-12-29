@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:learnora/features/auth/data/session_store.dart';
 import 'package:learnora/features/auth/model/auth_session.dart';
 import 'package:learnora/features/student/model/lesson_progress.dart';
+import 'package:learnora/features/student/model/sync_pull_page.dart';
 import 'package:learnora/features/student/repository/course_repository.dart';
 import 'package:learnora/features/student/repository/learning_local_repository.dart';
 import 'package:learnora/networks/exception_handler/api_exception.dart';
@@ -136,6 +137,163 @@ void main() {
         completed: false,
       );
       expect(result.error?.code, 'TOKEN_MISSING');
+    },
+  );
+  test(
+    'pull applies progress and tombstones with cursor, leaving local pending writes intact',
+    () async {
+      await local.save(
+        sessionId: 's1',
+        lessonId: 'lesson',
+        seconds: 37,
+        completed: false,
+      );
+      final page = SyncPullPage.fromJson({
+        'cursor': 'page1',
+        'hasMore': true,
+        'changes': [
+          {
+            'entity': 'progress',
+            'id': 'p1',
+            'op': 'upsert',
+            'record': {
+              'lessonId': 'lesson',
+              'positionSeconds': 20,
+              'status': 'in_progress',
+              'updatedAt': '2026-12-29T00:00:00Z',
+            },
+          },
+          {
+            'entity': 'bookmark',
+            'id': 'b1',
+            'op': 'upsert',
+            'record': {'id': 'b1', 'courseId': 'c1'},
+          },
+        ],
+      });
+      expect(await local.applyPullPage('s1', page), isTrue);
+      expect(await local.pullCursor('s1'), 'page1');
+      expect((await local.lastProgress('s1', 'lesson'))?.positionSeconds, 20);
+      expect(
+        (await local.pendingLesson('s1', 'lesson'))?['positionSeconds'],
+        37,
+      );
+      final restarted = LearningLocalRepository(sessions, courses);
+      expect(
+        (await restarted.syncedRecords('s1', 'bookmark')).single['courseId'],
+        'c1',
+      );
+      await restarted.applyPullPage(
+        's1',
+        const SyncPullPage(
+          [SyncChange('bookmark', 'b1', 'delete', null)],
+          'page2',
+          false,
+        ),
+      );
+      expect(await restarted.syncedRecords('s1', 'bookmark'), isEmpty);
+      expect(await restarted.pullCursor('s1'), 'page2');
+      await restarted.applyPullPage(
+        's1',
+        const SyncPullPage([], 'reset', false),
+        reset: true,
+      );
+      expect(await restarted.lastProgress('s1', 'lesson'), isNull);
+      expect(await restarted.pendingCount('s1'), 1);
+      await sessions.clear();
+      expect(await restarted.pullCursor('s1'), isNull);
+      expect(await restarted.applyPullPage('s1', page), isFalse);
+    },
+  );
+
+  test('malformed sync record cannot advance stored cursor', () async {
+    await local.applyPullPage('s1', const SyncPullPage([], 'old', false));
+    await expectLater(
+      local.applyPullPage(
+        's1',
+        const SyncPullPage(
+          [SyncChange('progress', 'bad', 'upsert', {})],
+          'new',
+          false,
+        ),
+      ),
+      throwsA(isA<TypeError>()),
+    );
+    expect(await local.pullCursor('s1'), 'old');
+  });
+  test(
+    'cached course membership and bookmark use synced rows rather than stale flags',
+    () async {
+      final course = {
+        'id': 'c1',
+        'title': 'Flutter',
+        'description': 'Learn',
+        'category': 'Mobile',
+        'level': 'beginner',
+        'status': 'published',
+        'lessonCount': 50,
+        'studentCount': 3,
+        'isEnrolled': false,
+        'isBookmarked': false,
+        'price': 0,
+        'ratingAverage': null,
+        'ratingCount': 0,
+      };
+      await local.applyPullPage(
+        's1',
+        SyncPullPage(
+          [
+            SyncChange('course', 'c1', 'upsert', course),
+            const SyncChange('enrollment', 'e1', 'upsert', {
+              'id': 'e1',
+              'courseId': 'c1',
+            }),
+            const SyncChange('bookmark', 'b1', 'upsert', {
+              'id': 'b1',
+              'courseId': 'c1',
+            }),
+            const SyncChange('lesson', 'l1', 'upsert', {
+              'id': 'l1',
+              'courseId': 'c1',
+            }),
+            const SyncChange('progress', 'p1', 'upsert', {
+              'lessonId': 'l1',
+              'positionSeconds': 50,
+              'status': 'completed',
+              'updatedAt': '2026-12-29T00:00:00Z',
+            }),
+            const SyncChange('note', 'n1', 'upsert', {
+              'id': 'n1',
+              'lessonId': 'l1',
+              'body': 'review state',
+              'rev': 1,
+              'updatedAt': '2026-12-29T00:00:00Z',
+            }),
+          ],
+          'first',
+          true,
+        ),
+      );
+      expect(await local.cachedCourses('s1'), isNull);
+      await local.applyPullPage('s1', const SyncPullPage([], 'done', false));
+      final courseRow = (await local.cachedCourses(
+        's1',
+        enrolledOnly: true,
+        bookmarkedOnly: true,
+      ))!.single;
+      expect(courseRow.enrolled, isTrue);
+      expect(courseRow.percentage, 100);
+      expect(courseRow.lessonCount, 1);
+      expect((await local.cachedNotes('s1', query: 'STATE'))!.single.id, 'n1');
+      await local.applyPullPage(
+        's1',
+        const SyncPullPage(
+          [SyncChange('bookmark', 'b1', 'delete', null)],
+          'last',
+          false,
+        ),
+      );
+      expect(await local.cachedCourses('s1', bookmarkedOnly: true), isEmpty);
     },
   );
 }

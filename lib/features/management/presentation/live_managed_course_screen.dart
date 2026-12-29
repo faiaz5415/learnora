@@ -20,6 +20,8 @@ import '../model/remote_management.dart';
 import '../repository/management_repository.dart';
 import 'live_course_editor_screen.dart';
 import 'live_learner_roster_screen.dart';
+import 'live_lesson_manager_screen.dart';
+import 'live_media_library_screen.dart';
 
 class LiveManagedCourseScreen extends StatelessWidget {
   const LiveManagedCourseScreen({
@@ -102,10 +104,10 @@ class LiveManagedCourseScreen extends StatelessWidget {
     child: BlocConsumer<ManagedCourseCubit, ManagedCourseState>(
       listener: (context, state) {
         if (state.deleted) {
-          Navigator.of(context).pop();
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(const SnackBar(content: Text('Course deleted.')));
+          Navigator.of(context).pop();
         }
       },
       builder: (context, state) {
@@ -234,10 +236,38 @@ class LiveManagedCourseScreen extends StatelessWidget {
                         ),
                       ),
               ),
-              const InstructorActionTile(
+              InstructorActionTile(
                 title: 'Manage lessons',
-                subtitle: 'Curriculum editor — next API part',
+                subtitle: 'Add, edit and reorder the curriculum',
                 icon: Icons.menu_book_outlined,
+                onTap: !enabled
+                    ? null
+                    : () async {
+                        await Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => LiveLessonManagerScreen(
+                              course: course,
+                              role: actor.role,
+                            ),
+                          ),
+                        );
+                        if (!cubit.isClosed) {
+                          await cubit.refresh();
+                        }
+                      },
+              ),
+              InstructorActionTile(
+                title: 'Media library',
+                subtitle: 'Upload and manage course media',
+                icon: Icons.video_library_outlined,
+                onTap: !enabled
+                    ? null
+                    : () => Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              LiveMediaLibraryScreen(role: actor.role),
+                        ),
+                      ),
               ),
               const InstructorActionTile(
                 title: 'Assessments',
