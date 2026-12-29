@@ -192,3 +192,24 @@ Student routes: Explore > paid published course > Checkout; More > Payment histo
 Certificates require server-confirmed completion. Certificate verification uses the public JSON API; PDF uses its signed URL with no bearer, rejects unrelated origins/paths, is capped at 15 MiB, and renews once by repeating the claim if a signed URL expires. PDF stays in memory unless the student explicitly saves a copy with the native file picker. Signed URLs are redacted in debug logs. Server errors use ApiFeedback. The browser result page and mock completion operations are gateway-only, not directly called by the Flutter API layer.
 
 Contract tests: test/student_commerce_api_test.dart (mock adapter). Device test Android after a full restart/rebuild: use an authorized test account, create a paid order, review provider and amount, open the gateway, return after mock cancellation/failure/success if available, check order and enrollment; try offline refresh and duplicate pending prevention. Complete a course before claiming, open/save the official PDF, check its serial, and verify invalid serial error. Actual external gateway configuration, signed URL shape, native browser and PDF save behavior require device validation; no live result is claimed.
+
+## Part 10 - Instructor and admin dashboards / course management
+
+Swagger reviewed 2026-12-29. Both roles now use the same real management data layer, with their existing role theme and navigation. No shared demo course was created, edited, published, archived or deleted by the development agent.
+
+| Method | Endpoint | Expected response |
+| --- | --- | --- |
+| GET | /dashboard?days=7 | 200, role-scoped totals, daily enrollment/revenue, top courses |
+| GET | /courses | 200, paginated courses; instructorId, q, status |
+| GET | /courses/{id} | 200, current course and rev |
+| POST | /courses | 201, draft course |
+| PATCH | /courses/{id} | 200, updated course; send rev |
+| PUT | /courses/{id}/status | 200, confirmed status |
+| DELETE | /courses/{id} | 204, no body |
+| GET | /courses/{id}/students | 200, learner rows with enrolledAt and percent |
+
+Instructor: Dashboard > Top courses, My Courses > search/status filters > course workspace > Edit / Learners / Course discussion. Admin: Dashboard > Top courses, Courses > equivalent management route. Create course from the course list; instructor also has a More shortcut. The list sends the signed-in instructorId for instructors, and the backend still enforces all permissions. Course detail checks owner before enabling management. Dashboard and lists refresh after returning from course/editor routes; pagination/search discard stale responses. Dashboard errors retain the last loaded data with an explicit warning; no fabricated metrics.
+
+Course creation is a draft, and editing passes the last server revision. A revision conflict blocks another save until the editor is reopened from refreshed detail. Ambiguous creation outcomes block repeated submission and prompt list reconciliation. Status transitions are limited to the documented draft→published, published→draft (no students), published→archived and archived→published. Publish requires lessons; delete is gated on no enrolled students and explicit confirmation; the server remains authoritative. No automatic retries on mutations except the existing authentication-expiry recovery. Thumbnail supports an optional HTTPS URL; unchanged thumbnails are not resent. Thumbnail clearing and local media upload are not enabled in this part. Existing course discussion uses the already integrated message API and socket. Lesson authoring, uploads, assessment management/grading, and admin user directory/actions remain future slices.
+
+Contract tests: test/management_api_test.dart uses fake responses and covers the eight operations, role filters, revision conflict, ownership and stale searches. Device checks: sign in as instructor and admin separately, verify dashboard values, search/filter, create an authorized disposable course draft, change its fields and confirm persistence, inspect an existing course's learner roster and discussion, test only permitted status transitions on disposable data, then delete the disposable draft. Do not modify shared seeded courses just to test destructive actions. Run flutter analyze --fatal-infos and flutter test before committing.

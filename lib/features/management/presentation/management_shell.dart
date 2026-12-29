@@ -6,14 +6,15 @@ import '../../navigation/bloc/role_navigation_cubit.dart';
 import '../../navigation/model/role_destination.dart';
 import '../../navigation/presentation/role_workspace.dart';
 import '../../shared_account/presentation/account_more_screen.dart';
-import 'management_dashboard.dart';
+import '../../../helpers/di.dart';
+import '../bloc/management_cubits.dart';
+import '../model/remote_management.dart';
+import '../repository/management_repository.dart';
+import 'live_management_dashboard.dart';
+import 'live_managed_courses_screen.dart';
 import '../../instructor/presentation/media_library_screen.dart';
-import '../../instructor/presentation/course_editor_screen.dart';
-import 'managed_courses_screen.dart';
 import 'assessment_queue_screen.dart';
-import '../../admin/presentation/admin_dashboard_screen.dart';
 import '../../admin/presentation/admin_user_directory_screen.dart';
-import '../../admin/presentation/admin_courses_screen.dart';
 import '../../admin/presentation/admin_user_editor_screen.dart';
 
 class ManagementShell extends StatelessWidget {
@@ -32,23 +33,41 @@ class ManagementShell extends StatelessWidget {
           onPrimaryContainer: RoleNavigationConfig.accent(user.role),
         ),
       ),
-      child: RoleWorkspace(
-        role: user.role,
-        pages: [
-          if (admin)
-            AdminDashboardScreen(user: user)
-          else
-            ManagementDashboard(user: user),
-          if (admin)
-            AdminUserDirectoryScreen(actor: user)
-          else
-            const ManagedCoursesScreen(admin: false),
-          if (admin)
-            const AdminCoursesScreen()
-          else
-            const AssessmentQueueScreen(),
-          _ManagementMore(user: user),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            lazy: false,
+            create: (_) =>
+                ManagementDashboardCubit(locator<ManagementRepository>())
+                  ..refresh(),
+          ),
+          BlocProvider(
+            lazy: false,
+            create: (_) => ManagementListCubit<ManagedCourseData>(
+              (page, query, filter) => locator<ManagementRepository>().courses(
+                user,
+                page,
+                query: query,
+                status: filter,
+              ),
+            )..refresh(),
+          ),
         ],
+        child: RoleWorkspace(
+          role: user.role,
+          pages: [
+            LiveManagementDashboard(user: user),
+            if (admin)
+              AdminUserDirectoryScreen(actor: user)
+            else
+              LiveManagedCoursesScreen(actor: user),
+            if (admin)
+              LiveManagedCoursesScreen(actor: user)
+            else
+              const AssessmentQueueScreen(),
+            _ManagementMore(user: user),
+          ],
+        ),
       ),
     );
   }
@@ -99,9 +118,7 @@ class _ManagementMore extends StatelessWidget {
           title: 'Create course',
           subtitle: 'Start a course draft',
           icon: Icons.add_circle_outline,
-          onTap: () => Navigator.of(context).push<void>(
-            MaterialPageRoute(builder: (_) => const CourseEditorScreen()),
-          ),
+          onTap: () => openCourseCreator(context, user),
         ),
         AccountAction(
           title: 'Media library',

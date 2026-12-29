@@ -10,6 +10,7 @@ import '../features/auth/repository/auth_repository.dart';
 import '../features/shared_account/repository/profile_repository.dart';
 import '../features/shared_account/repository/session_management_repository.dart';
 import '../features/student/repository/course_repository.dart';
+import '../features/management/repository/management_repository.dart';
 import '../features/student/repository/commerce_repository.dart';
 import '../features/student/repository/assessment_repository.dart';
 import '../features/student/repository/student_activity_repository.dart';
@@ -63,6 +64,7 @@ void setupLocator() {
       () => SessionManagementRepository(locator(), locator()),
     )
     ..registerLazySingleton(() => CourseRepository(locator()))
+    ..registerLazySingleton(() => ManagementRepository(locator()))
     ..registerLazySingleton(
       () => CommerceRepository(
         locator(),
