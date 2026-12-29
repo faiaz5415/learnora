@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../common_widgets/status_banner.dart';
 import '../../../common_widgets/state_view.dart';
 import '../../../constants/text_font_style.dart';
+import '../../../helpers/di.dart';
+import '../repository/assessment_repository.dart';
+import 'live_assessments_screen.dart';
 import '../data/assessment_samples.dart';
 import '../model/learning_course.dart';
 import 'assignment_screen.dart';
@@ -14,6 +17,9 @@ class AssessmentsScreen extends StatelessWidget {
   final LearningCourse? course;
   @override
   Widget build(BuildContext context) {
+    if (locator.isRegistered<AssessmentRepository>()) {
+      return LiveAssessmentsScreen(course: course);
+    }
     final available = course == null || course!.id == 'sample-flutter';
     return StudentDetailPage(
       title: 'Assessments',

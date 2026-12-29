@@ -81,7 +81,7 @@ class StudentHomeScreen extends StatelessWidget {
         const SizedBox(height: AppSizes.sectionGap),
         StudentActionTile(
           title: 'Assessments',
-          subtitle: 'Practice quizzes and assignments',
+          subtitle: 'Quizzes and assignments',
           icon: Icons.quiz_outlined,
           onTap: () => Navigator.of(context).push<void>(
             MaterialPageRoute(builder: (_) => const AssessmentsScreen()),

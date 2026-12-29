@@ -20,6 +20,7 @@ class SessionStore {
   final FlutterSecureStorage _storage;
   static const _key = 'learnora.auth.session.v1';
   static const _learningKey = 'learnora.learning.local.v1';
+  static const _assessmentKey = 'learnora.assessment.attempts.v1';
   AuthSession? _current;
   AuthSession? get current => _current;
 
@@ -53,6 +54,7 @@ class SessionStore {
     } on Object {
       await _storage.delete(key: _key);
       await _storage.delete(key: _learningKey);
+      await _storage.delete(key: _assessmentKey);
       return null;
     }
   });
@@ -63,6 +65,7 @@ class SessionStore {
     final previousId = _current?.sessionId;
     if (previousId != session.sessionId) {
       await _storage.delete(key: _learningKey);
+      await _storage.delete(key: _assessmentKey);
     }
     await _storage.write(key: _key, value: jsonEncode(session.toJson()));
     _current = session;
@@ -102,6 +105,7 @@ class SessionStore {
     if (ended != null) _notifyEnded(ended);
     await _storage.delete(key: _key);
     await _storage.delete(key: _learningKey);
+    await _storage.delete(key: _assessmentKey);
   });
 
   Future<void> invalidateIfCurrent(
@@ -115,6 +119,44 @@ class SessionStore {
     _invalidations.add(SessionInvalidation(message, signedOut: signedOut));
     await _storage.delete(key: _key);
     await _storage.delete(key: _learningKey);
+    await _storage.delete(key: _assessmentKey);
+  });
+
+  Future<Map<String, dynamic>> _readAttempts(String sessionId) async {
+    try {
+      final raw = await _storage.read(key: _assessmentKey);
+      if (raw == null) return {};
+      final envelope = jsonDecode(raw) as Map;
+      return envelope['sessionId'] == sessionId
+          ? Map<String, dynamic>.from(envelope['attempts'] as Map)
+          : {};
+    } on Object {
+      return {};
+    }
+  }
+
+  Future<String?> lastQuizAttempt(String sessionId, String quizId) =>
+      _serialize(() async {
+        if (_current?.sessionId != sessionId) return null;
+        return (await _readAttempts(sessionId))[quizId] as String?;
+      });
+
+  Future<void> rememberQuizAttempt(
+    String sessionId,
+    String quizId,
+    String attemptId,
+  ) => _serialize(() async {
+    if (_current?.sessionId != sessionId) return;
+    final attempts = await _readAttempts(sessionId);
+    attempts.remove(quizId);
+    attempts[quizId] = attemptId;
+    while (attempts.length > 100) {
+      attempts.remove(attempts.keys.first);
+    }
+    await _storage.write(
+      key: _assessmentKey,
+      value: jsonEncode({'sessionId': sessionId, 'attempts': attempts}),
+    );
   });
 
   Future<Map<String, dynamic>?> readLearningData(String sessionId) =>

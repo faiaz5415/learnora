@@ -15,6 +15,7 @@ class ApiAccess {
     Object? body,
     Map<String, dynamic>? query,
     Options? options,
+    void Function(int, int)? onSendProgress,
   }) async {
     Response<Object?>? received;
     try {
@@ -22,6 +23,7 @@ class ApiAccess {
         path,
         data: body,
         queryParameters: query,
+        onSendProgress: onSendProgress,
         options: (options ?? Options()).copyWith(method: method),
       );
       received = response;

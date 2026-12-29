@@ -21,6 +21,8 @@ import '../repository/course_repository.dart';
 import 'widgets/course_cover.dart';
 import 'widgets/student_action_tile.dart';
 import 'reviews_screen.dart';
+import 'assessments_screen.dart';
+import '../repository/assessment_repository.dart';
 import '../repository/student_activity_repository.dart';
 
 class LiveCourseDetailScreen extends StatelessWidget {
@@ -219,6 +221,22 @@ class LiveCourseDetailScreen extends StatelessWidget {
                 const SizedBox(height: AppSizes.lg),
                 Text(course.category, style: TextFontStyle.caption),
                 Text(course.title, style: TextFontStyle.headline),
+                if (state.verified &&
+                    course.enrolled &&
+                    locator.isRegistered<AssessmentRepository>()) ...[
+                  const SizedBox(height: AppSizes.md),
+                  StudentActionTile(
+                    title: 'Assessments',
+                    subtitle: 'Quizzes and assignments',
+                    icon: Icons.quiz_outlined,
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => AssessmentsScreen(course: course),
+                      ),
+                    ),
+                  ),
+                ],
+
                 const SizedBox(height: AppSizes.sm),
                 Text('By ${course.instructor}', style: TextFontStyle.body),
                 const SizedBox(height: AppSizes.sm),

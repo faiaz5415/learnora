@@ -119,3 +119,25 @@ Swagger contract reviewed 2026-12-29. Successful response envelopes are decoded 
 Notes: video/audio note creation pauses playback and captures its position; reading/PDF notes have no media timestamp. A stable client-generated note ID supports reconciliation after a lost create response; a revision conflict is shown instead of overwriting another device's changes. Editors preserve the route-local draft on API failure and guard against accidental discard. Bookmarks, notes and reviews use real REST state, explicit retry and pagination; no offline write queue is claimed for these features (general offline note/bookmark sync remains a follow-up). Review controls use the authenticated user ID; the server remains authoritative. A student may need to load further review pages to locate their previous review before editing.
 
 Validation: test/student_activity_api_test.dart covers the 11 methods, request fields, revision conflict, and retention of previously loaded items on failure. Live backend status/error and device end-to-end verification still require a connected test account. Run flutter analyze and flutter test before committing this part.
+
+## Part 6 - Student quizzes and assignments
+
+| Method | Endpoint | Integration |
+|---|---|---|
+| GET | /courses/{id}/quizzes | Real course quiz list |
+| GET | /quizzes/{id} | Quiz details, attempt count and best result |
+| POST | /quizzes/{id}/attempts | Start/resume official attempt |
+| GET | /attempts/{id} | Restore attempt/status and server result |
+| PUT | /attempts/{id}/answers | Save full current answer set |
+| POST | /attempts/{id}/submit | Server-confirmed grading |
+| GET | /courses/{id}/assignments | Real course assignment list |
+| GET | /assignments/{id} | Instructions and current submission |
+| POST | /assignments/{id}/submission | Multipart text and/or file upload |
+
+Access from Home > Assessments > enrolled course or Course overview > Assessments. Quiz countdown is based on serverTime/expiresAt and elapsed time; server owns the final deadline and grade. Debounced, serialized autosave sends the full answer set; unsynced edits stay in the current route and are explicitly marked pending. The most recent attempt ID is persisted per session, cleared on logout, and restored on return. The server's start endpoint can resume a running attempt. Expiry and ATTEMPT_CLOSED trigger a GET of the result. Correct answers/explanations are only decoded for submitted attempts. No offline quiz submission or durable unsent answer drafts are claimed.
+
+Assignment file selection uses the platform file picker and Dio multipart streaming with progress; success requires a confirmed server response. Resubmission replaces the previous text/file, with a warning and explicit confirmation. Graded submissions are read-only; late status and feedback come from the server. Unknown submission outcomes require status refresh. Server errors are shown through ApiFeedback. Instructor authoring and grading are deferred.
+
+Tests: student_assessment_api_test.dart covers all nine routes, full-answer payload, result disclosure, multipart text, and closed attempt error. Device testing: start/resume, single/multi-select, lose network and retry save, timer expiry, result, text/file submissions, resubmit, grade and late result using test accounts. Run flutter pub get, flutter analyze and flutter test; stop and restart the app because file_picker is a native plugin.
+
+Live verification (2026-12-29): the seeded student account returned 11 enrollments. SQL Basics and State Management with Bloc returned HTTP 200 with empty quiz and assignment lists. Flutter for Beginners returned one quiz (Flutter basics, maxAttempts: null) and one assignment (Build a counter app, mySubmission: null). The quiz decoder now accepts nullable limits, and the list distinguishes confirmed empty responses from API failures. No quiz attempts or submissions were created in this verification.
