@@ -17,6 +17,9 @@ import '../model/learning_course.dart';
 import '../model/course_page.dart';
 import '../model/lesson_progress.dart';
 import 'live_lesson_screen.dart';
+import 'checkout_screen.dart';
+import 'certificates_screen.dart';
+import '../repository/commerce_repository.dart';
 import '../repository/course_repository.dart';
 import 'widgets/course_cover.dart';
 import 'widgets/student_action_tile.dart';
@@ -104,7 +107,9 @@ class LiveCourseDetailScreen extends StatelessWidget {
         ),
       ),
     );
-    if (!cubit.isClosed) await cubit.load();
+    if (!cubit.isClosed) {
+      await cubit.load();
+    }
     onEnrollmentChanged?.call();
   }
 
@@ -194,14 +199,32 @@ class LiveCourseDetailScreen extends StatelessWidget {
                                 child: CustomButton(
                                   title: course.price == 0
                                       ? 'Enroll free'
-                                      : 'Checkout unavailable',
+                                      : 'Checkout',
                                   isLoading: state.busy,
                                   onPressed:
-                                      course.price == 0 &&
-                                          course.status == 'published'
+                                      state.busy || course.status != 'published'
+                                      ? null
+                                      : course.price == 0
                                       ? () =>
                                             cubit.changeEnrollment(enroll: true)
-                                      : null,
+                                      : !locator
+                                            .isRegistered<CommerceRepository>()
+                                      ? null
+                                      : () async {
+                                          await Navigator.of(
+                                            context,
+                                          ).push<void>(
+                                            MaterialPageRoute(
+                                              builder: (_) => CheckoutScreen(
+                                                course: course,
+                                              ),
+                                            ),
+                                          );
+                                          if (!cubit.isClosed) {
+                                            await cubit.load();
+                                          }
+                                          onEnrollmentChanged?.call();
+                                        },
                                 ),
                               ),
                             ],
@@ -319,6 +342,23 @@ class LiveCourseDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSizes.sectionGap),
                 ],
+                if (state.verified &&
+                    course.enrolled &&
+                    state.progress?.percent == 100 &&
+                    locator.isRegistered<CommerceRepository>()) ...[
+                  StudentActionTile(
+                    title: 'Course certificate',
+                    subtitle: 'Claim your certificate of completion',
+                    icon: Icons.workspace_premium_outlined,
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            CertificatePreviewScreen(course: course),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.sectionGap),
+                ],
                 Text('About this course', style: TextFontStyle.cardTitle),
                 const SizedBox(height: AppSizes.sm),
                 Text(
@@ -341,7 +381,9 @@ class LiveCourseDetailScreen extends StatelessWidget {
                                 builder: (_) => ReviewsScreen(course: course),
                               ),
                             );
-                            if (!cubit.isClosed) await cubit.load();
+                            if (!cubit.isClosed) {
+                              await cubit.load();
+                            }
                           },
                   ),
                   const SizedBox(height: AppSizes.sectionGap),
@@ -391,12 +433,6 @@ class LiveCourseDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSizes.sm),
                   ],
-                ],
-                if (!course.enrolled && course.price > 0) ...[
-                  const SizedBox(height: AppSizes.md),
-                  const StatusBanner(
-                    title: 'Paid checkout is not available yet.',
-                  ),
                 ],
               ],
             ),

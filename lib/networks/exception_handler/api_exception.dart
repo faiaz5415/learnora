@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 final class ApiException implements Exception {
@@ -33,7 +36,14 @@ final class ApiException implements Exception {
   }
 
   static ApiException? fromResponse(Response<dynamic> response) {
-    final body = response.data;
+    var body = response.data;
+    if (body is Uint8List && body.length <= 65536) {
+      try {
+        body = jsonDecode(utf8.decode(body));
+      } on FormatException {
+        return null;
+      }
+    }
     if (body is! Map || body['error'] is! Map) return null;
     final error = body['error'] as Map;
     final requestId = error['requestId'];

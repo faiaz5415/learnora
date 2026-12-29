@@ -13,6 +13,12 @@ abstract final class ApiFeedback {
           ? 'Too many requests. Please wait before trying again.'
           : 'Too many requests. Please try again in $seconds seconds.';
     }
+    if (error.code == 'PAYMENT_GATEWAY_ERROR') {
+      return 'The payment gateway is unavailable. Check payment history before trying again.';
+    }
+    if (error.code == 'COURSE_NOT_COMPLETED') {
+      return 'Complete every lesson before claiming this certificate.';
+    }
     if (error.code == 'FEATURE_NOT_CONFIGURED') {
       return 'This service is not configured on the server. Please contact support.';
     }

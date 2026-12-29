@@ -241,7 +241,13 @@ final class ApiLogInterceptor extends Interceptor {
           status != null &&
           status >= 200 &&
           status < 300 &&
-          (status == 204 || envelope is Map && envelope['success'] == true);
+          (status == 204 ||
+              envelope is Map && envelope['success'] == true ||
+              envelope is Uint8List &&
+                  response.headers
+                          .value('content-type')
+                          ?.startsWith('application/pdf') ==
+                      true);
       _write(
         '${ok ? '\u{1F7E2}' : '\u{1F534}'} API #${_id(request)} ${ok ? 'SUCCESS' : 'FAILED'}',
         [

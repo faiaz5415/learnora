@@ -172,3 +172,23 @@ configuration is supplied. No fake notification is generated for an empty accoun
 
 Contract tests: test/discussion_notification_api_test.dart (mock HTTP adapter;
 not a live backend or device WebSocket test).
+
+## Part 9 - Student purchases and certificates
+
+Swagger contracts reviewed on 2026-12-29. No live purchase, mock completion or certificate issuance was performed by the development agent.
+
+| Method | Endpoint | Integration |
+| --- | --- | --- |
+| POST | /courses/{id}/checkout | 201, order + paymentUrl |
+| GET | /orders/{id} | 200, authoritative order status |
+| GET | /me/orders | 200, paginated payment history |
+| POST | /courses/{id}/certificate | 200, issue or return an existing certificate (safe to repeat) |
+| GET | /me/certificates | 200, paginated certificate list |
+| GET | /certificates/verify/{serial} | 200, public verification record |
+| GET | /certificates/{id}/pdf?token=... | 200, signed PDF; 401 on expiry |
+
+Student routes: Explore > paid published course > Checkout; More > Payment history; completed enrolled course > Course certificate; More > Certificates > PDF / Verify. Checkout scans paginated order history before creating an order. A pending order blocks additional payment creation. A lost response is reconciled via order history (no blind automatic POST retry). Backend may issue mock or SSLCommerz payment URLs: open the HTTPS URL using the native external browser, never directly invoke the mock-completion endpoint. This deliberately differs from the suggested in-app WebView; return to the app manually. Foreground resume, order.updated WebSocket events and explicit status checks fetch GET /orders/{id}; URL results and socket payloads never grant access. Returning to course detail refreshes enrollment. Existing pending orders returned by history have no payment URL in the documented schema; they can be checked but cannot be resumed after process termination. Server-side idempotency across devices is not guaranteed by the documented contract.
+
+Certificates require server-confirmed completion. Certificate verification uses the public JSON API; PDF uses its signed URL with no bearer, rejects unrelated origins/paths, is capped at 15 MiB, and renews once by repeating the claim if a signed URL expires. PDF stays in memory unless the student explicitly saves a copy with the native file picker. Signed URLs are redacted in debug logs. Server errors use ApiFeedback. The browser result page and mock completion operations are gateway-only, not directly called by the Flutter API layer.
+
+Contract tests: test/student_commerce_api_test.dart (mock adapter). Device test Android after a full restart/rebuild: use an authorized test account, create a paid order, review provider and amount, open the gateway, return after mock cancellation/failure/success if available, check order and enrollment; try offline refresh and duplicate pending prevention. Complete a course before claiming, open/save the official PDF, check its serial, and verify invalid serial error. Actual external gateway configuration, signed URL shape, native browser and PDF save behavior require device validation; no live result is claimed.
