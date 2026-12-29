@@ -141,3 +141,34 @@ Assignment file selection uses the platform file picker and Dio multipart stream
 Tests: student_assessment_api_test.dart covers all nine routes, full-answer payload, result disclosure, multipart text, and closed attempt error. Device testing: start/resume, single/multi-select, lose network and retry save, timer expiry, result, text/file submissions, resubmit, grade and late result using test accounts. Run flutter pub get, flutter analyze and flutter test; stop and restart the app because file_picker is a native plugin.
 
 Live verification (2026-12-29): the seeded student account returned 11 enrollments. SQL Basics and State Management with Bloc returned HTTP 200 with empty quiz and assignment lists. Flutter for Beginners returned one quiz (Flutter basics, maxAttempts: null) and one assignment (Build a counter app, mySubmission: null). The quiz decoder now accepts nullable limits, and the list distinguishes confirmed empty responses from API failures. No quiz attempts or submissions were created in this verification.
+
+## Parts 7 and 8 - Course discussion and notifications
+
+| Operation | Endpoint | Expected response |
+| --- | --- | --- |
+| Discussion history | GET /courses/{id}/messages | 200, cursor metadata; 403 if not enrolled |
+| Send message | POST /courses/{id}/messages | 201, message; stable clientId for retry |
+| Delete message | DELETE /messages/{id} | 204 |
+| Notification list | GET /notifications | 200, page metadata; optional unread filter |
+| Unread count | GET /notifications/unread-count | 200, count |
+| Mark read | POST /notifications/{id}/read | 204 |
+| Mark all read | POST /notifications/read-all | 204 |
+
+Student route: enrolled course > Course overview > Course discussion. All three
+roles: workspace bell / Notifications. Real REST data replaces preview data
+in these routes. A foreground, authenticated WebSocket shares live events
+between features; session changes stop it, reconnection uses backoff, and
+discussion catch-up uses the after cursor. Messages deduplicate by server ID;
+failed sends retain their route-local draft and reuse clientId. Server errors
+use ApiFeedback. Debug socket logs show event types and connection state only.
+
+REST is the source of truth. If real-time delivery is unavailable, refresh
+manually; the foreground unread badge also polls every 60 seconds. Historical
+message deletions outside the latest page may require reopening the discussion.
+Drafts are not persisted across app termination. Instructor course-management
+discussion entry points will connect when instructor course APIs are integrated.
+Native background push (FCM device registration) remains deferred until Firebase
+configuration is supplied. No fake notification is generated for an empty account.
+
+Contract tests: test/discussion_notification_api_test.dart (mock HTTP adapter;
+not a live backend or device WebSocket test).

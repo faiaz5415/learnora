@@ -22,6 +22,8 @@ import 'widgets/course_cover.dart';
 import 'widgets/student_action_tile.dart';
 import 'reviews_screen.dart';
 import 'assessments_screen.dart';
+import 'discussion_screen.dart';
+import '../../discussion/repository/discussion_repository.dart';
 import '../repository/assessment_repository.dart';
 import '../repository/student_activity_repository.dart';
 
@@ -302,6 +304,21 @@ class LiveCourseDetailScreen extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: AppSizes.sectionGap),
+                if (state.verified &&
+                    course.enrolled &&
+                    locator.isRegistered<DiscussionRepository>()) ...[
+                  StudentActionTile(
+                    title: 'Course discussion',
+                    subtitle: 'Ask questions and learn together',
+                    icon: Icons.chat_bubble_outline,
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => DiscussionScreen(course: course),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.sectionGap),
+                ],
                 Text('About this course', style: TextFontStyle.cardTitle),
                 const SizedBox(height: AppSizes.sm),
                 Text(

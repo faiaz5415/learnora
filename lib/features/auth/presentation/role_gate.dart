@@ -10,6 +10,7 @@ import '../model/session_verification.dart';
 import '../bloc/auth_event.dart';
 import 'widgets/session_verification_banner.dart';
 import 'widgets/auth_notice.dart';
+import 'widgets/realtime_host.dart';
 import 'login_screen.dart';
 import 'splash_screen.dart';
 
@@ -41,23 +42,26 @@ class RoleGate extends StatelessWidget {
         if (state.user != null && state.status == AuthStatus.authenticated) {
           final user = state.user!;
           final key = ValueKey('${user.id}:${user.role.name}');
-          return switch (user.role) {
-            AppRole.student => StudentShell(
-              key: key,
-              user: user,
-              sessionNotice:
-                  state.verification == SessionVerification.cachedUnverified
-                  ? SessionVerificationBanner(
-                      checking: state.isRechecking,
-                      onRetry: () => context.read<AuthBloc>().add(
-                        const AuthRecheckRequested(),
-                      ),
-                    )
-                  : null,
-            ),
-            AppRole.instructor ||
-            AppRole.admin => ManagementShell(key: key, user: user),
-          };
+          return RealtimeHost(
+            key: key,
+            child: switch (user.role) {
+              AppRole.student => StudentShell(
+                key: key,
+                user: user,
+                sessionNotice:
+                    state.verification == SessionVerification.cachedUnverified
+                    ? SessionVerificationBanner(
+                        checking: state.isRechecking,
+                        onRetry: () => context.read<AuthBloc>().add(
+                          const AuthRecheckRequested(),
+                        ),
+                      )
+                    : null,
+              ),
+              AppRole.instructor ||
+              AppRole.admin => ManagementShell(key: key, user: user),
+            },
+          );
         }
         if (state.status == AuthStatus.initial ||
             state.status == AuthStatus.restoring) {

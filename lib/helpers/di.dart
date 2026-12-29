@@ -15,6 +15,10 @@ import '../features/student/repository/student_activity_repository.dart';
 import '../features/student/repository/learning_local_repository.dart';
 import '../features/student/repository/media_download_repository.dart';
 import '../networks/api_access.dart';
+import '../networks/realtime/realtime_service.dart';
+import '../features/discussion/repository/discussion_repository.dart';
+import '../features/shared_account/repository/notification_repository.dart';
+import '../features/shared_account/bloc/notification_badge_cubit.dart';
 import '../networks/dio/auth_interceptor.dart';
 import '../networks/dio/dio.dart';
 
@@ -27,6 +31,8 @@ void setupLocator() {
       () => SessionStore(
         locator(),
         onSessionEnded: (sessionId) {
+          locator<RealtimeService>().stopIfSession(sessionId);
+          locator<NotificationBadgeCubit>().stopIfSession(sessionId);
           // Do not await a network worker while SessionStore's writer is held.
           // Its session guard revokes access immediately; cleanup then cancels and removes files.
           unawaited(
@@ -60,5 +66,15 @@ void setupLocator() {
     ..registerLazySingleton(() => StudentActivityRepository(locator()))
     ..registerLazySingleton(() => LearningLocalRepository(locator(), locator()))
     ..registerLazySingleton(() => MediaDownloadRepository(locator(), locator()))
+    ..registerLazySingleton(
+      () => RealtimeService(locator(), locator()),
+      dispose: (service) => service.dispose(),
+    )
+    ..registerLazySingleton(() => DiscussionRepository(locator()))
+    ..registerLazySingleton(() => NotificationRepository(locator()))
+    ..registerLazySingleton(
+      () => NotificationBadgeCubit(locator(), locator(), locator()),
+      dispose: (badge) => badge.close(),
+    )
     ..registerFactory(() => AuthBloc(locator()));
 }
