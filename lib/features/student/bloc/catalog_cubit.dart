@@ -193,11 +193,9 @@ class CatalogCubit extends Cubit<CatalogState> {
 }
 
 class MyCoursesCubit extends CatalogCubit {
-  MyCoursesCubit(CourseRepository repository)
-    : super(repository, enrolled: true);
+  MyCoursesCubit(super.repository) : super(enrolled: true);
 }
 
 class FeaturedCoursesCubit extends CatalogCubit {
-  FeaturedCoursesCubit(CourseRepository repository)
-    : super(repository, limit: 6);
+  FeaturedCoursesCubit(super.repository) : super(limit: 6);
 }

@@ -24,11 +24,12 @@ class _ProfileAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    if (!available)
+    if (!available) {
       throw DioException(
         requestOptions: options,
         type: DioExceptionType.connectionError,
       );
+    }
     final body = forbidden
         ? {
             'success': false,

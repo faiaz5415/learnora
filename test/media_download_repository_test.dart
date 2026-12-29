@@ -19,7 +19,7 @@ import 'package:learnora/features/student/repository/media_download_repository.d
 import 'package:learnora/networks/exception_handler/api_exception.dart';
 
 class _Courses implements CourseRepository {
-  bool enrolled = true;
+  bool isCourseEnrolled = true;
   bool offline = false;
   bool locked = false;
   String mediaId = 'media';
@@ -61,7 +61,7 @@ class _Courses implements CourseRepository {
     ratingCount: 0,
     studentCount: 1,
     description: '',
-    isEnrolled: enrolled,
+    isEnrolled: isCourseEnrolled,
   );
 
   @override
@@ -240,7 +240,7 @@ void main() {
   });
 
   test('preview without enrollment cannot download', () async {
-    courses.enrolled = false;
+    courses.isCourseEnrolled = false;
     await downloads.download('session-a', 'lesson', 'Course', 'Lesson');
     expect(downloads.task?.phase, MediaDownloadPhase.failed);
     expect(adapter.calls, 0);
@@ -257,7 +257,7 @@ void main() {
     expect(await downloads.list('session-a'), isEmpty);
 
     await downloads.download('session-a', 'lesson', 'Course', 'Lesson');
-    courses.enrolled = false;
+    courses.isCourseEnrolled = false;
     final cubit = LessonCubit(
       courses,
       'lesson',

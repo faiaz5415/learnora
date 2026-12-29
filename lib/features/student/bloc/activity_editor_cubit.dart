@@ -22,8 +22,9 @@ class ActivityEditorCubit extends Cubit<ActivityEditorState> {
       await action();
       if (!isClosed) emit(const ActivityEditorState(saved: true));
     } on ApiException catch (error) {
-      if (!isClosed)
+      if (!isClosed) {
         emit(ActivityEditorState(error: ApiFeedback.message(error)));
+      }
     } on Object {
       if (!isClosed) {
         emit(

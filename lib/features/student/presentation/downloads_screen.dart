@@ -107,8 +107,9 @@ class _DownloadsContent extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed == true && !cubit.isClosed)
+    if (confirmed == true && !cubit.isClosed) {
       await cubit.remove(lessonId, article: article);
+    }
   }
 
   @override

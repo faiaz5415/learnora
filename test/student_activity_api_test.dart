@@ -178,11 +178,12 @@ void main() {
     'list retains previous items when next page or deletion fails',
     () async {
       final cubit = ActivityListCubit<int>((page) async {
-        if (page == 2)
+        if (page == 2) {
           throw const ApiException(
             code: 'NETWORK_ERROR',
             message: 'No connection',
           );
+        }
         return const ActivityPage([1], 1, true);
       });
       await cubit.load();

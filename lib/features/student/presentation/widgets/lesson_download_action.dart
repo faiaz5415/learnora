@@ -24,8 +24,9 @@ class LessonDownloadAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!locator.isRegistered<MediaDownloadRepository>())
+    if (!locator.isRegistered<MediaDownloadRepository>()) {
       return const SizedBox.shrink();
+    }
     return BlocProvider(
       create: (_) =>
           MediaDownloadsCubit(locator<MediaDownloadRepository>())..load(),

@@ -207,8 +207,9 @@ class LearningLocalRepository {
               final progress = LessonProgress.fromJson(
                 Map<String, dynamic>.from(record),
               );
-              if (progress.lessonId == entry.key)
+              if (progress.lessonId == entry.key) {
                 _recordProgress(data, progress);
+              }
             } on Object {
               // Server may omit the record; only cache validated progress.
             }

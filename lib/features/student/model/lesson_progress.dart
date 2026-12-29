@@ -70,7 +70,7 @@ class LessonPlayback {
     final candidate = adaptive && hlsUrl?.trim().isNotEmpty == true
         ? hlsUrl!
         : url;
-    final base = Uri.parse(Endpoints.baseUrl + '/');
+    final base = Uri.parse('${Endpoints.baseUrl}/');
     if (candidate.trim().isEmpty) {
       throw const FormatException('Missing media URL');
     }

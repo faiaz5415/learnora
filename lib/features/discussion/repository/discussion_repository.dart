@@ -26,8 +26,9 @@ class DiscussionRepository {
                 CourseMessage.fromJson(Map<String, dynamic>.from(item as Map)),
           )
           .toList(growable: false);
-      if (messages.any((message) => message.courseId != courseId))
+      if (messages.any((message) => message.courseId != courseId)) {
         throw const FormatException('Unexpected course');
+      }
       final page = meta as Map;
       return MessagePage(
         messages,

@@ -477,8 +477,9 @@ class _LessonMediaPlayerState extends State<LessonMediaPlayer>
                           setState(() => _openingNotes = true);
                           try {
                             await _pause();
-                            if (mounted)
+                            if (mounted) {
                               await widget.onNotes!(_position.inSeconds);
+                            }
                           } finally {
                             if (mounted) setState(() => _openingNotes = false);
                           }

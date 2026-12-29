@@ -12,7 +12,8 @@ Android and iOS project files and dependency lockfile have been generated. Run t
 
 ```powershell
 flutter pub get
-flutter analyze
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --fatal-infos
 flutter test
 flutter run
 ```
@@ -31,6 +32,23 @@ Use the documented demo accounts at https://jobs-task-api.bornocode.com/docs for
 - `test/` â€” models, BLoC, services and widget tests
 
 See [API mapping](docs/API_MAPPING.md) and [architecture roadmap](docs/ARCHITECTURE.md).
+
+## Quality checks before every push
+
+Use the same Flutter SDK version as the GitHub Actions workflow (see
+[flutter_ci.yml](.github/workflows/flutter_ci.yml)). Run these commands from the
+project root and resolve every failure before committing:
+
+```powershell
+dart format lib test
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --fatal-infos
+flutter test
+```
+
+Do not merge a pull request while CI is failing. A successful device run does
+not replace static analysis or tests. If GitHub reports a failure, inspect
+the failing job step and fix the source rather than disabling quality checks.
 
 ## Git workflow
 
