@@ -24,11 +24,13 @@ class NotificationsCubit extends Cubit<int> {
   bool _queued = false;
   StreamSubscription<RealtimeEvent>? _events;
   StreamSubscription<SocketPhase>? _phases;
+  StreamSubscription<bool>? _pushes;
   void _publish() {
     if (!isClosed) emit(state + 1);
   }
 
-  void start() {
+  void start({Stream<bool>? pushes}) {
+    _pushes = pushes?.listen((_) => unawaited(refresh()));
     _events = realtime.events.listen((event) {
       if (event.type == 'notification.created') unawaited(refresh());
     });
@@ -131,6 +133,7 @@ class NotificationsCubit extends Cubit<int> {
 
   @override
   Future<void> close() async {
+    await _pushes?.cancel();
     await _events?.cancel();
     await _phases?.cancel();
     return super.close();

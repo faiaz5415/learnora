@@ -9,12 +9,14 @@
 
 Continue the existing app, never restart it. Inspect git status -sb, git log -10 --oneline, the working tree and tests. This snapshot may be older than the actual code. Update the handover after each milestone.
 
+The submission checkpoint on `feat/api-integration` adds Android push registration, instructor/admin quiz management, and updated [run and review instructions](README.md). The owner supplied the Android Firebase client config for `learnora-ee86d` and `com.faiaz.learnora`. It is installed locally at the Git-ignored `android/app/google-services.json` path. The Android debug build passed and the APK contains the expected Firebase app and project resources. Matching backend configuration and live push delivery are unverified. Quiz code and contract tests cover the five management operations. Dart formatting and Flutter analysis passed, and all 145 unit and widget tests passed at the feature checkpoint. Authenticated device QA with disposable data is pending. See [Firebase setup](docs/FIREBASE_SETUP.md) and [API integration](docs/API_INTEGRATION.md).
+
 **Order explicitly requested by owner:**
 1. Dashboard decode fix and Part 11 curriculum and media management were verified and approved by the owner in the current checkpoint.
 2. Offline Sync Pull was verified and approved by the owner. Live API pagination was verified separately.
-3. FCM Push Notification: HTTP transport written; real Firebase config/backend FCM credentials required.
+3. FCM push: Android client configuration and APK build verified. Matching backend configuration and end-to-end checks are pending.
 4. Admin User Management is wired into the live admin workspace and was verified and approved by the owner.
-5. Instructor quiz/assignment authoring and grading later (10 endpoints), optional Google Sign-In, final UI corrections, testing and submission.
+5. Instructor quiz management code added for the five quiz operations. Verify with a disposable quiz before starting assignment authoring and grading. Google Sign-In remains optional.
 
 For future slices, run formatting, analysis and tests and get owner approval before committing. Push and merge require separate approval. No separate demo/preview app. Do not discard current local changes.
 
@@ -34,7 +36,7 @@ Borno Code Flutter developer task: growing online education business; students d
 
 ## 3. Git checkpoint and safe multi-account handover
 
-The commit containing this handover, `feat: integrate curriculum, offline sync and admin users`, is the approved local checkpoint on `feat/api-integration`. Its parent is `e6fa659`. The branch is three commits ahead of the local tracking ref `origin/feat/api-integration`. Main contains the UI and API Parts 1–8.
+The earlier curriculum, offline sync and admin users checkpoint is `d696712` on `feat/api-integration`. The submission checkpoint follows it. The feature branch includes the history of `origin/main`, which contains the UI and API Parts 1–8 at this checkpoint.
 
 | Commit | Scope |
 | --- | --- |
@@ -153,14 +155,15 @@ QA: instructor My Courses > course > Manage lessons > add/edit/reorder/delete ar
 
 ## 7. Remaining API work / priorities
 
-98 mapped REST operations, 80 integrated in application flows (includes native HLS segment playback, Part 11, Sync Pull and Admin Users), 18 not fully integrated. 12 app-facing remain (10 instructor assessment/grading, Google Sign-In, FCM), 6 browser/developer-only do not need native feature UI. PUT /me/device transport is written but excluded from complete integration count because no real FCM token lifecycle or Firebase configuration is wired. Count by unique HTTP method + path, not roles or query flags. WebSocket separate. Source docs/API_MAPPING.md, docs/API_INTEGRATION.md and actual repo. Appendix lists each operation.
+The committed checkpoint covers 80 of 98 mapped REST operations. The working tree adds five instructor/admin quiz operations with authenticated device QA pending. Seven app-facing operations remain incomplete: five assignment management operations, Google Sign-In, and FCM registration pending backend confirmation and delivery QA. Six browser or diagnostics operations do not require native UI. Counts use unique HTTP methods and paths and include native HLS segment playback.
 
 | Remaining category | Count | Order |
 | --- | ---: | --- |
 | GET /sync/pull | 0 | Integrated; owner verified |
-| PUT /me/device | 1 | FCM, configuration dependent |
+| PUT /me/device | 1 | Android config built into APK; backend confirmation and delivery QA pending |
 | Admin user management | 0 | Integrated; owner verified |
-| Instructor assessment authoring, grading | 10 | Later |
+| Instructor quiz management | 0 | Implemented, authenticated device QA pending |
+| Instructor assignment management and grading | 5 | Later |
 | POST /auth/google | 1 | Optional/deferred |
 | Payment gateway/result/mock | 3 | Browser/gateway handled, do not direct-call mock completion |
 | Health/dev diagnostics | 3 | Test/infrastructure only, not learner UI |
@@ -173,17 +176,17 @@ Live Swagger student login returned HTTP 200, GET /sync/pull limit 100 returned 
 - Offline Explore, My Learning, featured courses, Wishlist and Notes use the local snapshot after the pull reaches its final page and a network error or timeout occurs. Membership/bookmarks/lesson count/progress from local rows, not stale course flags. Notes/wishlist read-only offline; progress is the only offline write queue; course detail/payments/assessments need connection. Offline ordering for newest/oldest may differ, and rating/student count snapshots are stale. Existing private media/article authorization expiry remains separate. Secure-storage JSON fit task dataset, not designed or benchmarked for huge catalogs: database migration recommended. Reset/entitlement edge cases need QA.
 - QA: student login, watch three cursor pages (count may change), enable airplane mode, reopen Explore/My Learning/Wishlist/Notes and downloaded lessons; restore internet, verify pending progress flush, pull resumes, cross-device and logout isolation. Use this path to reproduce sync behavior during regression testing.
 
-### B. FCM push - transport written; real configuration required
+### B. FCM push and Firebase setup
 
-Swagger PUT /me/device accepts {token, platform} -> 204, after login/token refresh; logout stops pushes. NotificationRepository.registerDevice session-bound transport and mock test added, NOT invoked at runtime. No google-services.json or GoogleService-Info.plist found. Server requires FCM_SERVICE_ACCOUNT_FILE (server-only). Obtain matching Firebase project client config for Android and confirm server configured. Do not put private service account keys into the public app/repo. Then wire firebase_core/firebase_messaging, permission, token refresh, login/logout/switch safety and foreground/background/terminated delivery; real device QA. REST + WS notifs remain distinct and working independently. FCM excluded from completed count.
+Android registration is session-bound, permission-aware and follows Firebase token refresh. HTTP 204 confirms the registration request. A matching Firebase project is required on the client and server. See [Firebase setup](docs/FIREBASE_SETUP.md). FCM remains excluded from the completed count pending real delivery. iOS native notification setup and device QA are pending.
 
 ### C. Admin User Management
 
 AdminUserRepository and AdminUserCubit use GET/POST /users and GET/PATCH/DELETE /users/{id}. List page/limit/q/role, create 201, detail/patch 200, delete 204; centralized ApiFeedback, confirmation, self-management protection. Live Users tab and More > Create user; directory/dashboard refresh after changes. Status is displayed, but no server active-status filter documented. No actual admin writes made by agent; contract tests exercise all 5 APIs, duplicate email and forbidden self-delete. QA: create a disposable user, search/filter, detail, duplicate email, edit name/role, deactivate/reactivate/delete only the new disposable account. Seed users must not be modified.
 
-### D. Instructor assessment / grading — deferred until owner returns to these
+### D. Instructor assessment and grading
 
-POST /courses/{id}/quizzes; PATCH/DELETE /quizzes/{id}; GET /quizzes/{id}/questions; GET /quizzes/{id}/results; POST /courses/{id}/assignments; PATCH/DELETE /assignments/{id}; GET /assignments/{id}/submissions; PUT /submissions/{id}/grade. Verify real schemas/roles; student list/detail already integrated, do not count twice. Use existing assessment editor, queue, submission review UI. Correct answers only authorized, server owns score and status, exact grade bounds, revision/conflicts, disposable test data. Don't invent draft/publish/fields if absent.
+POST /courses/{id}/quizzes, PATCH/DELETE /quizzes/{id}, GET /quizzes/{id}/questions and GET /quizzes/{id}/results have live management screens and contract tests. Authenticated device QA is pending. The assignment operations remain POST /courses/{id}/assignments, PATCH/DELETE /assignments/{id}, GET /assignments/{id}/submissions and PUT /submissions/{id}/grade. Verify the schemas and permitted roles when implementing them. Student list and detail are already integrated.
 
 ### E. Optional Google Sign-In
 
@@ -250,7 +253,7 @@ Generated from docs/API_MAPPING.md and docs/API_INTEGRATION.md, adding existing 
 | 15 | GET /notifications/unread-count | Integrated |
 | 16 | POST /notifications/read-all | Integrated |
 | 17 | POST /notifications/{id}/read | Integrated |
-| 18 | PUT /me/device | Transport committed; Firebase runtime pending |
+| 18 | PUT /me/device | Android config built into APK; backend confirmation and delivery QA pending |
 | 19 | GET /courses | Integrated |
 | 20 | GET /courses/{id} | Integrated |
 | 21 | GET /courses/{id}/lessons | Integrated |
@@ -313,11 +316,11 @@ Generated from docs/API_MAPPING.md and docs/API_INTEGRATION.md, adding existing 
 | 78 | GET /media/{id} | Integrated in Part 11 |
 | 79 | DELETE /media/{id} | Integrated in Part 11 |
 | 80 | POST /media/{id}/hls | Integrated in Part 11 |
-| 81 | POST /courses/{id}/quizzes | Pending |
-| 82 | PATCH /quizzes/{id} | Pending |
-| 83 | DELETE /quizzes/{id} | Pending |
-| 84 | GET /quizzes/{id}/questions | Pending |
-| 85 | GET /quizzes/{id}/results | Pending |
+| 81 | POST /courses/{id}/quizzes | Implemented; authenticated QA pending |
+| 82 | PATCH /quizzes/{id} | Implemented; authenticated QA pending |
+| 83 | DELETE /quizzes/{id} | Implemented; authenticated QA pending |
+| 84 | GET /quizzes/{id}/questions | Implemented; authenticated QA pending |
+| 85 | GET /quizzes/{id}/results | Implemented; authenticated QA pending |
 | 86 | POST /courses/{id}/assignments | Pending |
 | 87 | PATCH /assignments/{id} | Pending |
 | 88 | DELETE /assignments/{id} | Pending |
@@ -332,4 +335,4 @@ Generated from docs/API_MAPPING.md and docs/API_INTEGRATION.md, adding existing 
 | 97 | GET /dev/errors/{status} | Not native app requirement |
 | 98 | GET /dev/slow | Not native app requirement |
 
-**Latest quality checkpoint:** `dart format --output=none --set-exit-if-changed lib test` passed (239 files). `flutter analyze --no-pub --fatal-infos` passed with no issues after adding braces to four multiline conditionals. `flutter test --no-pub` passed all 139 tests. `git diff --cached --check` passed.. The owner verified the implementation and approved the local commit. FCM runtime setup is pending.
+**Quality at committed checkpoint `d696712`:** Dart formatting, Flutter analysis, all 139 tests and Git whitespace checks passed. The owner verified that implementation and approved the local commit.

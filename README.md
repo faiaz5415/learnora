@@ -1,55 +1,61 @@
 # Learnora
 
-Offline-first mobile education platform for Borno Code's Flutter developer task.
+Learnora is a Flutter learning platform built for the Borno Code developer task. It helps learners on mobile connections continue studying through interruptions and gives instructors and administrators tools to manage courses, assessments, and accounts.
 
-## Status
+## What you can do
 
-Implemented: shared design system, authentication UI and real login/session restoration, role-based navigation, student learning/catalog/course/lesson/download UI, student assessments and activity UI (practice quiz, assignments, notes, progress, discussion, wishlist, certificates and payment history), shared profile/settings screens, complete instructor UI (course workspace and authoring forms, curriculum drafts, learner roster, assessments, grading and media), and complete admin UI (documented dashboard metrics, searchable user/course directories, account management previews, course oversight and confirmation flows). Non-auth screens currently use explicitly marked sample data. Persistent learning storage, media playback, checkout, sync, and remaining role workflows will be implemented in later stages. UI reliability includes typed recovery states, cached-session verification feedback, draft exit protection and lazy role tabs. No release APK has been produced yet.
+| Role | Available workflows |
+| --- | --- |
+| Student | Browse courses, enroll or check out, play lessons, save eligible lessons for offline use, and resume progress. Take quizzes, submit assignments, keep notes and bookmarks, join course discussions, and view certificates and payment history. |
+| Instructor | Manage owned courses, curriculum, and media. View the learner roster, author quizzes, and review quiz results. |
+| Administrator | View management metrics and manage users, courses, curriculum, media, and quizzes. |
 
-## Bootstrap on the developer's machine
+With a synced snapshot, students can browse saved catalog, enrollment, bookmark, and note data offline. Authorized downloads remain available within their access window, and lesson progress queues safely for retry. Notes and bookmarks are read-only offline. The server confirms payments, enrollment, and certificate eligibility.
 
-Android and iOS project files and dependency lockfile have been generated. Run these commands in a normal PowerShell terminal, in this directory:
+## Run locally
 
-```powershell
+Use **Flutter 3.44.8 stable**, the version pinned in CI. Install the Android SDK and use an Android emulator or physical device. For iOS development, use macOS with Xcode and an iOS 15 or newer target.
+
+```bash
+git clone https://github.com/faiaz5415/learnora.git
+cd learnora
+git switch feat/api-integration
 flutter pub get
-dart format --output=none --set-exit-if-changed lib test
-flutter analyze --fatal-infos
-flutter test
 flutter run
 ```
 
-The default widget test has been replaced. Android INTERNET permission and Learnora label are set. Verify device-specific secure storage behavior and use the actual device name in the login request. Mock tests cover concurrent token refresh, forbidden and revoked sessions, and external-origin blocking.
+The current submission implementation is on `feat/api-integration`. The default app entry point is `lib/main.dart`. Sign in with a test account for the role you want to review. Use the documented test accounts where available and keep credentials outside the repository. [Borno Code API reference](https://jobs-task-api.bornocode.com/docs)
 
-Use the documented demo accounts at https://jobs-task-api.bornocode.com/docs for testing; never embed passwords or tokens into the source. The API and WebSocket base URLs are configurable with `--dart-define=API_BASE_URL=...` and `--dart-define=WS_URL=...`.
+### Review the main flows
 
-## Architecture
+- **Student** — Open Explore, enroll in an eligible course, and play a lesson. Download eligible content, go offline, reopen the saved lesson, and reconnect to sync queued progress.
+- **Instructor** — Open My Courses, select an owned course, then open Manage lessons or Manage quizzes. Use a disposable course or quiz for write tests.
+- **Administrator** — Open Users to review directory and account actions, or Courses to review course oversight. Use a disposable account for write tests.
 
-- `lib/constants/` â€” brand, theme, colors, text styles (maintain user's existing project conventions)
-- `lib/common_widgets/` â€” reusable components
-- `lib/helpers/` â€” GetIt DI, UI helpers, shared navigation utilities
-- `lib/networks/` â€” Endpoints, Dio, response parsing, error handling
-- `lib/features/<feature>/` â€” model, data/API, repository, bloc, presentation/widgets
-- `test/` â€” models, BLoC, services and widget tests
+### Configuration
 
-See [API mapping](docs/API_MAPPING.md) and [architecture roadmap](docs/ARCHITECTURE.md).
+REST and WebSocket endpoints can be overridden with `--dart-define=API_BASE_URL=...` and `--dart-define=WS_URL=...`.
 
-## Quality checks before every push
+Android push is optional for local builds. Place the Firebase Android client config for `com.faiaz.learnora` at `android/app/google-services.json` and configure the backend to use the same Firebase project to test delivery. In-app notifications use REST and WebSocket events. [Firebase setup](docs/FIREBASE_SETUP.md)
 
-Use the same Flutter SDK version as the GitHub Actions workflow (see
-[flutter_ci.yml](.github/workflows/flutter_ci.yml)). Run these commands from the
-project root and resolve every failure before committing:
+## Implementation
 
-```powershell
-dart format lib test
+- **Feature-first Flutter architecture.** BLoC/Cubit manages screen state, GetIt wires dependencies, and typed repositories connect the UI to Dio and local storage.
+- **Session and API boundaries.** The application uses server-assigned roles, secure credential storage, centralized response feedback, and session-bound background operations.
+- **Offline learning.** Session-scoped caches and cursor-based sync provide saved views. Queued progress and authorized media downloads have distinct retry and access rules.
+- **Recoverable UI.** Loading, empty, error, cached, offline, and pending states communicate what happened and what the user can do next.
+
+[Architecture notes](docs/ARCHITECTURE.md) · [API mapping](docs/API_MAPPING.md) · [Integration and QA status](docs/API_INTEGRATION.md)
+
+## Verification and limits
+
+```bash
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze --fatal-infos
 flutter test
+flutter build apk --debug
 ```
 
-Do not merge a pull request while CI is failing. A successful device run does
-not replace static analysis or tests. If GitHub reports a failure, inspect
-the failing job step and fix the source rather than disabling quality checks.
+The submission checkpoint passed formatting, analysis, 145 automated tests, and an Android debug build with the local Firebase client configuration. The suite covers session behavior, API contracts, offline storage, and widget flows. Authenticated quiz-management QA on a device and backend-to-device push delivery still require end-to-end verification. Instructor assignment authoring and grading, Google Sign-In, and iOS push setup remain pending.
 
-## Git workflow
-
-Keep `main` stable. Use `feat/ui-implementation` for the UI phase and `feat/api-integration` for the subsequent API phase. Commit small working changes; use conventional commit messages. Commit `pubspec.lock` for this application, but never access tokens, signing keystores, generated caches or APKs. GitHub Actions runs formatting, analysis and tests on feature branch pushes and pull requests to main. Publish the repo and share the release APK only after verification.
+GitHub Actions runs formatting, analysis, and tests on feature branch pushes and pull requests to `main`. Firebase config, signing material, and APKs stay out of Git. [CI workflow](.github/workflows/flutter_ci.yml)

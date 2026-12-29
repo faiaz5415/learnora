@@ -75,7 +75,7 @@ class ManagementShell extends StatelessWidget {
             if (admin)
               LiveManagedCoursesScreen(actor: user)
             else
-              const AssessmentQueueScreen(),
+              AssessmentQueueScreen(actor: user),
             _ManagementMore(user: user),
           ],
         ),

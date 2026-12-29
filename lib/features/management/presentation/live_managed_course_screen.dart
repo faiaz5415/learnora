@@ -22,6 +22,7 @@ import 'live_course_editor_screen.dart';
 import 'live_learner_roster_screen.dart';
 import 'live_lesson_manager_screen.dart';
 import 'live_media_library_screen.dart';
+import 'live_managed_quizzes_screen.dart';
 
 class LiveManagedCourseScreen extends StatelessWidget {
   const LiveManagedCourseScreen({
@@ -269,10 +270,20 @@ class LiveManagedCourseScreen extends StatelessWidget {
                         ),
                       ),
               ),
-              const InstructorActionTile(
-                title: 'Assessments',
-                subtitle: 'Assessment authoring — upcoming API part',
-                icon: Icons.assignment_outlined,
+              InstructorActionTile(
+                title: 'Manage quizzes',
+                subtitle: 'Edit questions and review results',
+                icon: Icons.quiz_outlined,
+                onTap: !enabled
+                    ? null
+                    : () => Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) => LiveManagedQuizzesScreen(
+                            course: course,
+                            role: actor.role,
+                          ),
+                        ),
+                      ),
               ),
               Text('Course status', style: TextFontStyle.sectionTitle),
               for (final status in course.allowedStatuses)

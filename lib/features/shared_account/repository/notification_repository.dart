@@ -27,17 +27,18 @@ class NotificationRepository {
         ),
       );
 
-  /// Transport only. Call after real Firebase initialization and token refresh.
-  /// Never use a fabricated token; server FCM keys must match the Firebase app.
   Future<void> registerDevice({
     required String sessionId,
     required String token,
     required String platform,
+    CancelToken? cancelToken,
   }) => _api.request<void>(
     method: 'PUT',
     path: Endpoints.device,
     options: Options(extra: {AuthInterceptor.sessionKey: sessionId}),
     body: {'token': token, 'platform': platform},
+    cancelToken: cancelToken,
+    expectedStatus: 204,
     decode: (_) {},
   );
   Future<int> unreadCount() => _api.request(

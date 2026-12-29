@@ -246,4 +246,27 @@ GET /sync/pull (200, 400 INVALID_CURSOR) verified live with three pages of 100/1
 
 Admin GET/POST /users and GET/PATCH/DELETE /users/{id} wired to live Users and Create user flows. List page/limit/q/role, create 201, detail/edit 200, delete 204. Use server validation/conflicts via centralized feedback. Protect own account and confirm role/status/delete changes; server enforces admin role. No live writes performed by agent. Mock contract tests cover all five endpoints. The owner verified the implementation in the approved checkpoint.
 
-FCM: PUT /me/device transport accepts actual token/platform and 204; no runtime registration without Firebase project client configuration and matching backend FCM_SERVICE_ACCOUNT_FILE. REST and WebSocket notifications remain distinct and available. Do not claim push delivery working.
+## Android push registration
+
+The Android runtime requires the local Firebase client configuration described in [Firebase setup](FIREBASE_SETUP.md). It uses the Firebase registration token required by the LMS contract. On login and resume, the app checks existing notification permission. Users can enable permission from Notifications. Token changes register again in the active session. Logout cancels pending registration and attempts to remove the local Firebase token. The LMS backend manages server registration removal on logout.
+
+PUT /me/device sends `{token, platform: "android"}`. Only HTTP 204 confirms registration. Swagger documents 401 and 422. A live anonymous probe returned 401 TOKEN_MISSING in the standard error envelope. Validation identifies the rejected device fields, retry honors 429 Retry-After, and unavailable or unexpected responses use the existing feedback policy. A registration response does not verify Firebase delivery.
+
+Foreground messages trigger an authoritative Notifications and unread-count refresh. For notification payloads shown by Android in the background, tapping opens the signed-in notifications inbox. Real registration, logout delivery isolation, and foreground/background/cold-start delivery require a configured client and the server's matching Firebase project. iOS push needs its client, APNs, signing and native setup.
+
+## Instructor and admin quiz management
+
+From Assessments select a managed course, or open **Courses → course → Manage quizzes**. Instructor requests are limited to owned courses, and the server remains authoritative for authorization.
+
+| Method and path | Success | Documented errors |
+| --- | --- | --- |
+| GET /courses/{id}/quizzes | 200 with quiz list | 401, 404, 422 |
+| POST /courses/{id}/quizzes | 201 with quiz | 401, 403, 404, 422 |
+| PATCH /quizzes/{id} | 200 with quiz | 401, 403, 404, 422 |
+| DELETE /quizzes/{id} | 204 | 401, 403, 404, 422 |
+| GET /quizzes/{id}/questions | 200 with question array and correct indexes | 401, 403, 404, 422 |
+| GET /quizzes/{id}/results | 200 with attempt array and pagination meta | 401, 403, 404, 422 |
+
+The editor supports the documented limits and clears optional time and attempt limits with JSON null. Edit loads the answer key on demand. Saving changes to questions sends the full list after confirmation, while an unchanged question set is omitted from PATCH. Results display server scores and allow pending values for in-progress attempts. The app uses server field validation and blocks repeat saves after an ambiguous outcome until the user reconciles the quiz list.
+
+Live anonymous GET probes for list, questions and results returned 401 TOKEN_MISSING. Contract tests cover documented success and error paths. Authenticated device verification still needs an authorized instructor or admin and a disposable course and quiz. Verify creation, metadata-only edit, question replacement, student attempt results, pagination, deletion and role restrictions. Assignment authoring and grading remain pending.

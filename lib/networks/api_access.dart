@@ -16,6 +16,7 @@ class ApiAccess {
     Map<String, dynamic>? query,
     Options? options,
     CancelToken? cancelToken,
+    int? expectedStatus,
     void Function(int, int)? onSendProgress,
   }) async {
     Response<Object?>? received;
@@ -29,6 +30,11 @@ class ApiAccess {
         options: (options ?? Options()).copyWith(method: method),
       );
       received = response;
+      if (expectedStatus != null && response.statusCode != expectedStatus) {
+        final failure = ApiException.fromResponse(response);
+        if (failure != null) throw failure;
+        throw const FormatException('Unexpected HTTP success status');
+      }
       if (response.statusCode == 204) return decode(null);
       final envelope = response.data;
       if (envelope is Map && envelope['success'] == true) {

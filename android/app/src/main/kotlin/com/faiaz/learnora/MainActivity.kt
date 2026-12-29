@@ -13,6 +13,17 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
+            "learnora/push_config"
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "hasFirebaseConfig") {
+                result.success(resources.getIdentifier("google_app_id", "string", packageName) != 0)
+            } else {
+                result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
             "learnora/payment_browser"
         ).setMethodCallHandler { call, result ->
             if (call.method != "open") {

@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Allow builds without a Firebase project and keep the client config local.
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.faiaz.learnora"
     compileSdk = flutter.compileSdkVersion

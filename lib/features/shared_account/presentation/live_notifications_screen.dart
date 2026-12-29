@@ -9,13 +9,19 @@ import '../../auth/model/auth_session.dart';
 import '../../navigation/model/role_destination.dart';
 import '../bloc/notification_badge_cubit.dart';
 import '../bloc/notifications_cubit.dart';
+import '../bloc/push_registration_cubit.dart';
 
 class LiveNotificationsScreen extends StatelessWidget {
   const LiveNotificationsScreen({super.key, required this.role});
   final AppRole role;
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => NotificationsCubit(locator(), locator(), locator())..start(),
+    create: (_) => NotificationsCubit(locator(), locator(), locator())
+      ..start(
+        pushes: locator.isRegistered<PushRegistrationCubit>()
+            ? locator<PushRegistrationCubit>().deliveries
+            : null,
+      ),
     child: BlocConsumer<NotificationsCubit, int>(
       listener: (context, _) {
         final cubit = context.read<NotificationsCubit>();
@@ -43,6 +49,8 @@ class LiveNotificationsScreen extends StatelessWidget {
           ),
           body: Column(
             children: [
+              if (locator.isRegistered<PushRegistrationCubit>())
+                const _PushRegistrationBanner(),
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSizes.screenPadding,
@@ -191,4 +199,41 @@ class LiveNotificationsScreen extends StatelessWidget {
       },
     ),
   );
+}
+
+class _PushRegistrationBanner extends StatelessWidget {
+  const _PushRegistrationBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final push = locator<PushRegistrationCubit>();
+    return BlocBuilder<PushRegistrationCubit, PushRegistrationState>(
+      bloc: push,
+      builder: (context, state) {
+        final banner = switch (state.phase) {
+          PushRegistrationPhase.permissionRequired => StatusBanner(
+            title: 'Device notifications are off',
+            message: 'Enable push notifications here or in Android Settings.',
+            actionLabel: 'Enable push notifications',
+            onAction: () => push.refresh(requestPermission: true),
+          ),
+          PushRegistrationPhase.failed => StatusBanner(
+            title: 'Push registration needs attention',
+            message: state.message,
+            tone: StatusTone.warning,
+            actionLabel: 'Retry',
+            onAction: push.refresh,
+          ),
+          PushRegistrationPhase.unavailable when state.message != null =>
+            StatusBanner(title: 'Push setup pending', message: state.message),
+          _ => null,
+        };
+        if (banner == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.all(AppSizes.md),
+          child: banner,
+        );
+      },
+    );
+  }
 }

@@ -213,4 +213,43 @@ void main() {
       });
     },
   );
+  test(
+    'FCM registration preserves failures and rejects unexpected success',
+    () async {
+      final repository = NotificationRepository(api);
+      Future<void> register() => repository.registerDevice(
+        sessionId: 's1',
+        token: 'mock-fcm-test-only',
+        platform: 'android',
+      );
+
+      for (final (status, code) in [
+        (401, 'TOKEN_MISSING'),
+        (422, 'VALIDATION_ERROR'),
+        (429, 'RATE_LIMITED'),
+        (503, 'FEATURE_NOT_CONFIGURED'),
+      ]) {
+        adapter.fail(code, 'Fixture response', status);
+        await expectLater(
+          register(),
+          throwsA(
+            isA<ApiException>()
+                .having((error) => error.statusCode, 'status', status)
+                .having((error) => error.code, 'code', code),
+          ),
+        );
+      }
+      adapter.ok(null);
+      await expectLater(
+        register(),
+        throwsA(
+          isA<ApiException>().having(
+            (error) => error.code,
+            'code',
+            'INVALID_RESPONSE',
+          ),
+        ),
+      );
+    },
+  );
 }

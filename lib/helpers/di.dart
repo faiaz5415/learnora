@@ -12,6 +12,7 @@ import '../features/shared_account/repository/profile_repository.dart';
 import '../features/shared_account/repository/session_management_repository.dart';
 import '../features/student/repository/course_repository.dart';
 import '../features/management/repository/management_repository.dart';
+import '../features/management/repository/managed_quiz_repository.dart';
 import '../features/management/repository/teaching_repository.dart';
 import '../features/student/repository/commerce_repository.dart';
 import '../features/student/repository/assessment_repository.dart';
@@ -24,6 +25,7 @@ import '../networks/realtime/realtime_service.dart';
 import '../features/discussion/repository/discussion_repository.dart';
 import '../features/shared_account/repository/notification_repository.dart';
 import '../features/shared_account/bloc/notification_badge_cubit.dart';
+import '../features/shared_account/bloc/push_registration_cubit.dart';
 import '../networks/dio/auth_interceptor.dart';
 import '../networks/dio/dio.dart';
 
@@ -39,6 +41,7 @@ void setupLocator() {
           locator<RealtimeService>().stopIfSession(sessionId);
           locator<LearningSyncService>().stopIfSession(sessionId);
           locator<NotificationBadgeCubit>().stopIfSession(sessionId);
+          locator<PushRegistrationCubit>().stopIfSession(sessionId);
           // Do not await a network worker while SessionStore's writer is held.
           // Its session guard revokes access immediately; cleanup then cancels and removes files.
           unawaited(
@@ -69,6 +72,7 @@ void setupLocator() {
     )
     ..registerLazySingleton(() => CourseRepository(locator()))
     ..registerLazySingleton(() => ManagementRepository(locator()))
+    ..registerLazySingleton(() => ManagedQuizRepository(locator(), locator()))
     ..registerLazySingleton(() => AdminUserRepository(locator(), locator()))
     ..registerLazySingleton(() => TeachingRepository(locator()))
     ..registerLazySingleton(
@@ -91,6 +95,10 @@ void setupLocator() {
     )
     ..registerLazySingleton(() => DiscussionRepository(locator()))
     ..registerLazySingleton(() => NotificationRepository(locator()))
+    ..registerLazySingleton(
+      () => PushRegistrationCubit(locator(), locator()),
+      dispose: (push) => push.close(),
+    )
     ..registerLazySingleton(
       () => NotificationBadgeCubit(locator(), locator(), locator()),
       dispose: (badge) => badge.close(),

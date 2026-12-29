@@ -23,3 +23,6 @@ ios/Flutter/ephemeral/
 *.log
 # Installed third-party agent instructions (restore using skills-lock.json).
 .agents/skills/
+android/app/google-services.json
+android/.kotlin/
+ios/Runner/GoogleService-Info.plist
